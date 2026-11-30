@@ -2397,12 +2397,12 @@ async function syncStoppen(ookServer) {
 }
 
 /* ================= instellingen ================= */
-function instellingenScherm() {
-  const open = {}; let codeTonen = false, invoeren = false, codeInvoer = '', qrBeeld = '', toonHerstel = false;
+function instellingenScherm(startCode = '') {
+  const open = {}; let codeTonen = false, invoeren = !!startCode, codeInvoer = startCode, qrBeeld = '', toonHerstel = false;
   let adresInvoer = '';
   const ditScherm = () => lagen[lagen.length - 1]?.instellingen;
   const qrMaken = async () => {
-    try { const qr = await laadEigenScript('vendor/qrcode.js', 'qrcode'); const q = qr(0, 'M'); q.addData('#koppelen=' + T.sync.code); q.make(); qrBeeld = q.createDataURL(5, 3); }
+    try { const qr = await laadEigenScript('vendor/qrcode.js', 'qrcode'); const q = qr(0, 'M'); q.addData(koppelLink(T.sync.code)); q.make(); qrBeeld = q.createDataURL(6, 4); }
     catch { qrBeeld = ''; }
   };
   const lijsten = [['winkels', 'Winkels', 'bv. Spar'], ['plaatsen', 'Plaatsen in huis', 'bv. Garage'], ['categorieen', 'Productcategorieën', 'bv. Babyvoeding'],
@@ -2421,11 +2421,11 @@ function instellingenScherm() {
         <div class="kaartkop"><span>Synchroniseren tussen toestellen</span></div>
         ${T.sync ? `
           <div class="hulp" id="sync-status" style="color:${T.sync.fout ? 'var(--oranje)' : 'var(--accent)'};font-weight:600;padding-top:4px">${esc(syncTekst())}</div>
-          ${codeTonen ? `<div style="padding:0 16px 10px;display:grid;gap:6px">${qrBeeld ? `<img src="${qrBeeld}" alt="QR-code met je synchronisatiecode" style="width:180px;height:180px;justify-self:center;image-rendering:pixelated;background:#fff;border-radius:10px;padding:4px">` : ''}<div class="code" id="sync-code">${codeNetjes(T.sync.code)}</div><span class="zacht" style="font-size:.78rem">Op je andere toestel: Instellingen → Code invoeren, en neem daar een foto van deze QR-code of typ de code. Houd ze geheim: wie de code heeft, kan je gegevens lezen.</span></div>` : ''}
+          ${codeTonen ? `<div style="padding:0 16px 10px;display:grid;gap:6px">${qrBeeld ? `<img src="${qrBeeld}" alt="QR-code met je synchronisatiecode" style="width:min(240px,70vw);height:auto;justify-self:center;image-rendering:pixelated;background:#fff;border-radius:10px;padding:6px">` : ''}<div class="code" id="sync-code">${codeNetjes(T.sync.code)}</div><span class="zacht" style="font-size:.78rem">Op je andere toestel: Instellingen → Code invoeren, en scan daar deze QR-code of typ de code. Je kunt de QR-code ook gewoon met de camera van je gsm scannen. Houd ze geheim: wie de code heeft, kan je gegevens lezen.</span></div>` : ''}
           <div class="knoprij"><button class="mini primair" data-s="nu">Nu synchroniseren</button><button class="mini" data-s="code">${codeTonen ? 'Code verbergen' : 'Code tonen'}</button>${codeTonen ? '<button class="mini" data-s="kopieer">Kopiëren</button>' : ''}<button class="mini rood" data-s="stop">Stoppen</button></div>`
         : invoeren ? `
           <label class="rij" style="border-top:0"><span>Code</span><input id="code-invoer" value="${esc(codeInvoer)}" placeholder="32 tekens" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
-          <div class="knoprij"><button class="mini primair" data-s="koppel">Koppelen</button><button class="mini" data-s="qr">Foto van QR-code…</button><button class="mini" data-s="annuleer">Annuleren</button></div>`
+          <div class="knoprij"><button class="mini primair" data-s="koppel">Koppelen</button><button class="mini" data-s="qr">QR-code scannen</button><button class="mini" data-s="annuleer">Annuleren</button></div>`
         : `<div class="hulp" style="padding-top:2px">Houd je voorraad, boodschappen, recepten en planning gelijk op je telefoon, tablet en laptop. Alles wordt op het toestel versleuteld met een geheime code; je server kan je gegevens niet lezen.</div>
           ${syncAdres() ? '' : `<label class="rij"><span>Server</span><input id="adres-invoer" value="${esc(adresInvoer)}" placeholder="https://…workers.dev" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
           <div class="hulp">Vul het adres van je synchronisatieserver in (zie LEESMIJ op GitHub).</div><div class="knoprij"><button class="mini" data-s="adres">Adres bewaren</button></div>`}
@@ -2532,13 +2532,12 @@ function instellingenScherm() {
         T.syncAdres = a; bewaarToestel(); melding('Adres bewaard'); return tekenLaag();
       }
       if (d.s === 'qr') {
-        return kiesFoto(async (f) => {
-          melding('QR-code zoeken…');
-          let tekst = null; try { tekst = await qrUitFoto(f); } catch {}
+        const verwerk = (tekst) => {
           const m = String(tekst || '').match(/koppelen=([A-Za-z0-9 ]+)/) || String(tekst || '').match(/^([A-Za-z0-9 ]{32,40})$/);
           if (!m) return melding(tekst ? 'Dit is geen QR-code van Voorraad' : 'Geen QR-code gevonden. Neem de foto recht en van dichtbij.');
           codeInvoer = codeOpschonen(m[1]); el.querySelector('[data-s="koppel"]')?.click();
-        });
+        };
+        return qrScannen(verwerk);
       }
       if (d.b === 'maak') return backupDownloaden();
       if (d.b === 'terug') return backupTerugzetten();
@@ -2580,6 +2579,65 @@ function instellingenScherm() {
   return tekenInst;
 }
 
+/* ================= QR-code scannen (synchroniseren) ================= */
+// De QR-code is een link naar de app, zodat ook de gewone camera van een gsm ze kan openen.
+const koppelLink = (code) => (location.protocol === 'https:' && !location.hostname.endsWith('androidplatform.net') ? location.origin + location.pathname : '') + '#koppelen=' + code;
+
+/** Live camerabeeld; lukt de camera niet, dan blijft "Foto kiezen" over. */
+function qrScannen(klaar) {
+  const laag = document.createElement('div');
+  laag.style.cssText = 'position:fixed;inset:0;z-index:100;background:rgba(0,0,0,.9);display:flex;align-items:center;justify-content:center;padding:16px';
+  laag.innerHTML = `<div style="display:grid;gap:12px;justify-items:center;width:min(100%,440px)">
+    <div style="position:relative;width:100%;aspect-ratio:1;border-radius:14px;overflow:hidden;background:#111">
+      <video playsinline muted autoplay style="width:100%;height:100%;object-fit:cover"></video>
+      <div style="position:absolute;inset:15%;border:3px solid rgba(255,255,255,.85);border-radius:12px;pointer-events:none"></div>
+    </div>
+    <span id="qr-uitleg" style="color:#fff;text-align:center;font-size:.92rem">Richt de camera op de QR-code op je andere toestel.</span>
+    <div style="display:flex;gap:8px"><button class="mini" data-q="foto" style="background:#fff;color:#111">Foto kiezen</button><button class="mini" data-q="stop" style="background:#fff;color:#111">Annuleren</button></div>
+  </div>`;
+  document.body.append(laag);
+  const video = laag.querySelector('video'), uitleg = laag.querySelector('#qr-uitleg');
+  let stroom = null, klaarMet = false;
+  const sluit = () => { klaarMet = true; stroom?.getTracks().forEach((t) => t.stop()); laag.remove(); };
+  laag.onclick = (e) => {
+    const q = e.target.closest('button')?.dataset.q; if (!q) return;
+    sluit();
+    if (q === 'foto') kiesFoto(async (f) => { melding('QR-code zoeken…'); let t = null; try { t = await qrUitFoto(f); } catch {} klaar(t); });
+  };
+  (async () => {
+    try {
+      if (!navigator.mediaDevices?.getUserMedia) throw new Error('geen camera');
+      stroom = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 1280 } } });
+      if (klaarMet) return stroom.getTracks().forEach((t) => t.stop());
+      video.srcObject = stroom; await video.play().catch(() => {});
+    } catch (f) {
+      uitleg.textContent = f?.name === 'NotAllowedError' ? 'De app mag de camera niet gebruiken. Geef toestemming in de instellingen van je toestel, of kies een foto van de QR-code.' : 'De camera kon niet starten. Kies een foto van de QR-code.';
+      return;
+    }
+    const d = await detector(['qr_code']);
+    let jsQR = null; if (!d) { try { jsQR = await laadEigenScript('vendor/jsQR.js', 'jsQR'); } catch {} }
+    const c = document.createElement('canvas'), cx = c.getContext('2d', { willReadFrequently: true });
+    const kijk = async () => {
+      if (klaarMet) return;
+      let tekst = null;
+      if (video.readyState >= 2 && video.videoWidth) {
+        try {
+          if (d) tekst = (await d.detect(video))[0]?.rawValue || null;
+          else if (jsQR) {
+            const f = Math.min(1, 800 / Math.max(video.videoWidth, video.videoHeight));
+            c.width = Math.round(video.videoWidth * f); c.height = Math.round(video.videoHeight * f);
+            cx.drawImage(video, 0, 0, c.width, c.height);
+            tekst = jsQR(cx.getImageData(0, 0, c.width, c.height).data, c.width, c.height, { inversionAttempts: 'attemptBoth' })?.data || null;
+          }
+        } catch {}
+      }
+      if (tekst && !klaarMet) { sluit(); navigator.vibrate?.(60); return klaar(tekst); }
+      setTimeout(kijk, 180);
+    };
+    kijk();
+  })();
+}
+
 /* ================= foto van de QR-code (synchroniseren) ================= */
 function kiesFoto(klaar, meerdere = false) {
   const inp = $('#foto-invoer');
@@ -2604,7 +2662,11 @@ async function qrUitFoto(bestand) {
     const r = jsQR(cx.getImageData(0, 0, c.width, c.height).data, c.width, c.height, { inversionAttempts: 'attemptBoth' });
     if (r) return r.data;
   }
-  return null;
+  // de QR-code is vaak klein in beeld: het midden uitvergroot proberen
+  const w = bm.width * 0.6, h = bm.height * 0.6, c = document.createElement('canvas'), f = Math.min(1.5, 1000 / Math.max(w, h));
+  c.width = Math.round(w * f); c.height = Math.round(h * f);
+  const cx = c.getContext('2d', { willReadFrequently: true }); cx.drawImage(bm, bm.width * 0.2, bm.height * 0.2, w, h, 0, 0, c.width, c.height);
+  return jsQR(cx.getImageData(0, 0, c.width, c.height).data, c.width, c.height, { inversionAttempts: 'attemptBoth' })?.data || null;
 }
 
 
@@ -2700,9 +2762,16 @@ async function meldingZetten(aan) {
 $('#instellingen-knop').addEventListener('click', () => openLaag(instellingenScherm()));
 
 /* ================= opstarten ================= */
-const APP_VERSIE = 104;
+const APP_VERSIE = 105;
 const TABS = ['voorraad', 'boodschappen', 'catalogus', 'recepten', 'planner'];
-function hashVolgen() { const h = location.hash.slice(1); if (TABS.includes(h) && ui.tab !== h) { ui.tab = h; teken(); } if (h === 'instellingen' && !lagen.length) openLaag(instellingenScherm()); }
+function hashVolgen() {
+  const h = location.hash.slice(1);
+  const k = h.match(/^koppelen=([A-Za-z0-9 ]+)$/);
+  if (k) { // QR-code gescand met de camera van de gsm: de code klaarzetten (niet in de adresbalk laten staan)
+    history.replaceState(null, '', location.pathname + location.search);
+    if (T.sync) return melding('Dit toestel synchroniseert al');
+    lagen.length = 0; return openLaag(instellingenScherm(codeOpschonen(k[1])));
+  } if (TABS.includes(h) && ui.tab !== h) { ui.tab = h; teken(); } if (h === 'instellingen' && !lagen.length) openLaag(instellingenScherm()); }
 window.addEventListener('hashchange', hashVolgen);
 // breed scherm (laptop): menu links, lijst in het midden, product rechts ernaast
 const breed = matchMedia('(min-width: 900px)');
