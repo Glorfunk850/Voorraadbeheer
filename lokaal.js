@@ -561,6 +561,16 @@
     if (!c) { catalogusBijwerken({ naam, eenheid: eenheid || '' }, false); c = S.catalogus.find((x) => zelfde(x.naam, naam)); }
     if (winkel) { c.favoriete_winkel = winkel; lijstAanvullen(S.instellingen, 'winkels', [winkel]); } else delete c.favoriete_winkel;
   }
+  /** Een product hernoemen: overal waar de oude naam staat (voorraad, catalogus, lijst, barcodes, recepten, geschiedenis). */
+  function naamOveral(oudeNaam, naam) {
+    if (!oudeNaam || !naam || oudeNaam === naam) return;
+    for (const p of S.producten) if (zelfde(p.naam, oudeNaam)) p.naam = naam;
+    for (const b of S.boodschappen) if (zelfde(b.naam, oudeNaam)) b.naam = naam;
+    for (const b of Object.values(S.barcodes)) if (b && zelfde(b.naam, oudeNaam)) b.naam = naam;
+    for (const c of S.catalogus) if (zelfde(c.naam, oudeNaam)) c.naam = naam;
+    for (const r of S.recepten) for (const i of r.ingredienten || []) if (i && zelfde(i.voorraadnaam, oudeNaam)) i.voorraadnaam = naam;
+    for (const g of S.gebeurtenissen) if (g && zelfde(g.naam, oudeNaam)) g.naam = naam;
+  }
   const gebeurtenis = (soort, naam) => S.gebeurtenissen.push({ soort, naam, tijdstip: nu() });
 
   const alles = () => JSON.parse(JSON.stringify({
@@ -803,12 +813,8 @@
       if (S.catalogus.some((x) => x !== c && zelfde(x.naam, naam))) fout(409, `${naam} staat al in de catalogus.`);
       const nieuwProduct = !c;
       if (!c) { c = { naam, aantal: 0, eerst: nu(), varianten: [] }; S.catalogus.push(c); }
-      if (oudeNaam && !zelfde(oudeNaam, naam)) {
-        // nieuwe naam: ook in je voorraad, op je boodschappenlijst en bij de barcodes
-        for (const p of S.producten) if (zelfde(p.naam, oudeNaam)) p.naam = naam;
-        for (const b of S.boodschappen) if (zelfde(b.naam, oudeNaam)) b.naam = naam;
-        for (const b of Object.values(S.barcodes)) if (b && zelfde(b.naam, oudeNaam)) b.naam = naam;
-      }
+      // nieuwe naam: ook in je voorraad, op je boodschappenlijst, bij de barcodes en in je recepten
+      if (oudeNaam) naamOveral(oudeNaam, naam);
       if (methode === 'PUT' || nieuwProduct) c.naam = naam; // een nieuwe variant houdt de naam van het product
       // een nieuwe variant van een gekend product houdt de eenheid van dat product
       for (const k of ['eenheid', 'categorie', 'locatie', 'datumtype']) if (k in data && !(k === 'eenheid' && methode === 'POST' && !nieuwProduct)) c[k] = (data[k] || '').trim();
@@ -882,6 +888,15 @@
       if (!p) fout(404, 'Dit product bestaat niet (meer).');
       if (methode === 'PUT') {
         const oudeNaam = p.naam, oudeVariant = variantUit(p);
+        // Een nieuwe naam die nog niet bestaat: het product hernoemen, overal (alle voorraadregels, catalogus, lijst ...),
+        // zodat het niet als tweede product in de catalogus en je voorraad komt. Bestaat de naam al, dan hoort
+        // deze voorraadregel voortaan bij dat andere product.
+        if ('naam' in data) {
+          data.naam = String(data.naam || '').trim();
+          if (!data.naam) fout(400, 'Geef het product een naam.');
+          const nieuw = data.naam;
+          if (zelfde(nieuw, oudeNaam) || (!S.catalogus.some((x) => zelfde(x.naam, nieuw)) && !S.producten.some((x) => zelfde(x.naam, nieuw)))) naamOveral(oudeNaam, nieuw);
+        }
         for (const k of VELDEN) if (k in data) p[k] = data[k];
         if ('hoeveelheid' in data) p.hoeveelheid = getal(data.hoeveelheid) || 0;
         if ('minimum' in data) p.minimum = getal(data.minimum) || 0;

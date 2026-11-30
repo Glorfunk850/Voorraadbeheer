@@ -27,7 +27,7 @@ const ALTIJD_IN_HUIS = new Set(['water', 'kraanwater', 'heet water', 'koud water
   'peper en zout', 'zout en peper', 'peper & zout', 'zout & peper', 'peper en zout naar smaak', 'zout en peper naar smaak']);
 const MAX_PDF_PAGINAS = 15;
 // Zelfde nummer als VERSIE in sw.js; staat onderaan bij Instellingen, zodat je kunt zien of een toestel de nieuwste versie heeft.
-const APP_VERSIE = 96;
+const APP_VERSIE = 97;
 
 let S = { producten: [], boodschappen: [], recepten: [], catalogus: [], planning: [], instellingen: {} };
 let status = {};
@@ -1377,7 +1377,7 @@ function catalogusFormulier(bestaand, vi = 0, sjabloon = null) {
       <form id="cf" autocomplete="off">
         <label class="veld"><span>Naam</span><input id="cf-naam" value="${esc(c.naam || '')}" required autocomplete="off" autocapitalize="sentences"></label>
         <label class="veld"><span>Merk (mag leeg)</span><input id="cf-merk" value="${esc(c.merk || '')}" autocomplete="off" autocapitalize="words" placeholder="bv. Bonduelle"></label>
-        ${inVoorraad ? '<p class="stil" style="margin-top:-.4rem">Een nieuwe naam wordt ook aangepast in je voorraad en op je boodschappenlijst.</p>' : ''}
+        ${inVoorraad ? '<p class="stil" style="margin-top:-.4rem">Een nieuwe naam wordt ook aangepast in je voorraad, op je boodschappenlijst en in je recepten.</p>' : ''}
         ${maatKeuzeHtml('cf', c.verpakking)}
         ${sjabloon ? '' : minimumVinkjeHtml('cf', catMinimumVoor(c, maatVan(c)).minimum, catMinimumVoor(c, maatVan(c)).telt)}
         ${sjabloon ? '' : grootVeldenHtml('cf', nieuw ? null : grootVan(c.naam))}
@@ -1481,7 +1481,7 @@ function productFormulier(bestaand, sjabloon = {}) {
       ${paneelKop(nieuw ? 'Toevoegen' : 'Bewerken')}
       <form id="pf" autocomplete="off">
         <label class="veld"><span>Naam</span><input id="pf-naam" value="${esc(p.naam)}" required autocomplete="off" autocapitalize="sentences"></label>
-        ${nieuw ? '<div id="pf-catkeuze" class="catkeuze" hidden></div>' : ''}
+        ${nieuw ? '<div id="pf-catkeuze" class="catkeuze" hidden></div>' : '<p class="stil" style="margin-top:-.4rem">Een nieuwe naam wordt overal aangepast: in je voorraad, in de catalogus en op je boodschappenlijst. Kies je een naam die al bestaat, dan hoort dit voortaan bij dat product.</p>'}
         <label class="veld"><span>Merk (mag leeg)</span><input id="pf-merk" value="${esc(p.merk || '')}" autocomplete="off" autocapitalize="words" placeholder="bv. Bonduelle"></label>
         ${maatKeuzeHtml('pf', p.verpakking)}
         ${minimumVinkjeHtml('pf', catMinimumVoor(catalogusVan(p.naam), maatVan(p)).minimum, catMinimumVoor(catalogusVan(p.naam), maatVan(p)).telt)}

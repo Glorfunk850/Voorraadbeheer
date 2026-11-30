@@ -37,6 +37,8 @@ jobs:
         run: node test/boodschappen.test.cjs
       - name: Catalogus toevoegen, bewerken en verwijderen
         run: node test/catalogus.test.cjs
+      - name: Product hernoemen zonder dubbel in catalogus of voorraad
+        run: node test/hernoemen.test.cjs
       - name: Minimum voor alle merken samen en boodschappen met elk merk
         run: node test/minimum.test.cjs
       - name: Kleine en grote verpakkingen
