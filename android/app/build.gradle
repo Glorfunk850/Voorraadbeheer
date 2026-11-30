@@ -1,7 +1,7 @@
 plugins { id 'com.android.application' }
 
-// versienummer van de webapp (APP_VERSIE in app.js) wordt ook het versienummer van de apk
-def appVersie = (file('../../app.js').text =~ /const APP_VERSIE = (\d+)/)[0][1].toInteger()
+// versienummer van de webapp (APP_VERSIE in index.html) wordt ook het versienummer van de apk
+def appVersie = (file('../../index.html').text =~ /const APP_VERSIE = (\d+)/)[0][1].toInteger()
 
 android {
     namespace 'nl.voorraad.app'
@@ -40,10 +40,10 @@ dependencies {
     implementation 'androidx.work:work-runtime:2.9.1'
 }
 
-// de webapp (index.html, app.js, vendor, handleiding …) in de apk stoppen
+// de webapp (index.html, sw.js, vendor …) in de apk stoppen
 tasks.register('webappKopieren', Copy) {
     from('../..') {
-        include '*.html', '*.js', '*.css', '*.png', '*.svg', '*.webmanifest', 'vendor/**', 'handleiding/**'
+        include '*.html', '*.js', '*.png', '*.svg', '*.webmanifest', 'vendor/**'
     }
     into "$buildDir/webapp/www"
 }

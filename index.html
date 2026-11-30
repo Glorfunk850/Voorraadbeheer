@@ -277,9 +277,9 @@ button { cursor: pointer; }
 .scherm.laptop.paneel-open > .kop, .scherm.laptop.paneel-open > .rol { margin-right: 460px; }
 .scherm.laptop.paneel-open .fab { display: none; }
 /* planner: de week naast elkaar */
-.scherm.laptop #weergave[data-tab="planner"] { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); align-content: start; }
-.scherm.laptop #weergave[data-tab="planner"] > * { max-width: none; }
-.scherm.laptop #weergave[data-tab="planner"] > .weeknav, .scherm.laptop #weergave[data-tab="planner"] > .kaart:last-child { grid-column: 1 / -1; }
+.scherm.laptop #weergave[data-weergave="planner"] { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); align-content: start; }
+.scherm.laptop #weergave[data-weergave="planner"] > * { max-width: none; }
+.scherm.laptop #weergave[data-weergave="planner"] > .weeknav, .scherm.laptop #weergave[data-weergave="planner"] > .kaart:last-child { grid-column: 1 / -1; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
 </head>
@@ -325,7 +325,7 @@ button { cursor: pointer; }
 <script src="sync-adres.js"></script>
 
 <script>
-/* leesvolgorde van pdf's met kolommen: overgenomen uit layout.js van de app */
+/* leesvolgorde van pdf's met kolommen (twee kolommen, kolommen die op de volgende pagina doorlopen) */
 const pdfLayout = (() => {
 // Leesvolgorde herstellen voor pdf's en foto's met kolommen.
 // Invoer: woorden of tekststukjes met een kader {x0, y0, x1, y1, str} (y loopt naar beneden).
@@ -505,7 +505,7 @@ return { tekstOpmaken, paginasStapelen, pdfStukjes };
 </script>
 
 <script>
-/* recepttekst ontleden: overgenomen uit parser.js van de app */
+/* recepttekst ontleden: titel, personen, bereidingstijd, ingrediënten en stappen */
 const receptParser = (() => {
 // Recepttekst omzetten naar een gestructureerd recept, en ingrediënten koppelen aan de voorraad.
 // Alles gebeurt in de browser; er wordt niets verstuurd.
@@ -709,7 +709,7 @@ function receptOntleden(ruw) {
   }
 
   // ingrediënten: regels die doorlopen (bv. "1 rode" + "paprika") samenvoegen
-  // (afgebroken regels in een pdf worden al bij het inlezen samengevoegd, zie layout.js)
+  // (afgebroken regels in een pdf worden al bij het inlezen samengevoegd, zie pdfLayout)
   const samengevoegd = [];
   for (const r of ingrRegels) {
     const vorige = samengevoegd[samengevoegd.length - 1];
@@ -1075,7 +1075,7 @@ function teken() {
   }
 }
 function tekenEcht() {
-  $('#weergave').dataset.tab = ui.tab;
+  $('#weergave').dataset.weergave = ui.tab;
   const open = S.boodschappen.filter((b) => !b.af).length;
   $('#bolletje').hidden = !open; $('#bolletje').textContent = open;
   document.querySelectorAll('#nav button').forEach((b) => b.classList.toggle('actief', b.dataset.tab === ui.tab));
@@ -2358,8 +2358,7 @@ function instellingenScherm() {
 
       <div class="kaart">
         <div class="kaartkop"><span>Gegevens</span></div>
-        <button class="actie" data-g="oud"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 12a8 8 0 1 0 3-6.2M4 4v4h4"/></svg><span>Gegevens van de oude versie overnemen<small>Leest opnieuw in wat in de oude versie van de app op dit toestel staat. Wat nu hier staat, wordt vervangen.</small></span></button>
-        <a class="actie" href="oud.html" style="text-decoration:none;color:inherit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg><span>Oude versie openen<small>De vorige versie van de app, met haar eigen gegevens en de handleiding.</small></span></a>
+        <button class="actie" data-g="oud"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 12a8 8 0 1 0 3-6.2M4 4v4h4"/></svg><span>Gegevens van de vorige versie overnemen<small>Leest opnieuw in wat de vorige versie van de app op dit toestel bewaarde. Wat nu hier staat, wordt vervangen.</small></span></button>
         <button class="actie gevaar" data-g="wis"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg><span>Alles wissen<small>Een lege voorraad, zonder recepten of planning. Je instellingen blijven.</small></span></button>
       </div>
       <div class="versie">Versie ${APP_VERSIE}</div>
@@ -2443,10 +2442,10 @@ function instellingenScherm() {
       }
       if (d.g === 'oud') {
         const oud = await oudeGegevens();
-        if (!oud) return melding('In de oude versie staan op dit toestel geen gegevens');
-        let g; try { g = vanApp(oud); } catch { return melding('De gegevens van de oude versie konden niet gelezen worden'); }
-        if (!(await vraag(`In de oude versie: ${g.producten.length} producten, ${g.recepten.length} recepten en ${g.boodschappen.length} boodschappen. Overnemen? Wat nu in deze versie staat, wordt vervangen.`, 'Overnemen', true))) return;
-        S = g; bewaarAlles(); teken(); melding('Gegevens van de oude versie overgenomen'); return tekenLaag();
+        if (!oud) return melding('Van de vorige versie staan op dit toestel geen gegevens');
+        let g; try { g = vanApp(oud); } catch { return melding('De gegevens van de vorige versie konden niet gelezen worden'); }
+        if (!(await vraag(`Van de vorige versie: ${g.producten.length} producten, ${g.recepten.length} recepten en ${g.boodschappen.length} boodschappen. Overnemen? Wat nu in deze versie staat, wordt vervangen.`, 'Overnemen', true))) return;
+        S = g; bewaarAlles(); teken(); melding('Gegevens van de vorige versie overgenomen'); return tekenLaag();
       }
       if (d.g === 'wis') {
         if (!(await vraag('Alle producten, recepten, boodschappen en planning wissen? Dit kan niet ongedaan gemaakt worden.', 'Alles wissen', true))) return;
@@ -2614,7 +2613,7 @@ async function opstarten() {
   opstartBewaren = true; bewaarAlles(); opstartBewaren = false;
   hashVolgen(); teken(); toonSyncStatus();
   if (overgezet) {
-    await vraag(`Welkom in de nieuwe versie. Je gegevens zijn overgenomen: ${overgezet.producten.length} producten, ${overgezet.recepten.length} recepten en ${overgezet.boodschappen.length} boodschappen. De oude versie blijft bereikbaar via Instellingen → Gegevens.`, 'OK', false, 'Sluiten');
+    await vraag(`Welkom in de nieuwe versie. Je gegevens zijn overgenomen: ${overgezet.producten.length} producten, ${overgezet.recepten.length} recepten en ${overgezet.boodschappen.length} boodschappen. `, 'OK', false, 'Sluiten');
   } else if (S.instellingen.opgebruikenVenster && T.laatsteVenster !== isoDag(vandaag())) setTimeout(() => toonOpgebruiken(false), 600);
   if (T.sync) { synchroniseer(); luisterNaarServer(); }
   if (T.scherm === 'altijd') zetSchermAan(true);

@@ -1,0 +1,499 @@
+{
+ "volgendId": 100,
+ "producten": [
+  {
+   "id": 1,
+   "aangemaakt": "2026-11-30T05:18:19",
+   "gewijzigd": "2026-11-30T05:18:19",
+   "notitie": "",
+   "barcode": "",
+   "naam": "Appelmoes",
+   "categorie": "Conserven",
+   "hoeveelheid": 2,
+   "eenheid": "bokaal",
+   "locatie": "Voorraadkast",
+   "vervaldatum": "2027-03-01",
+   "datumtype": "THT",
+   "minimum": 2,
+   "inhoud": 710,
+   "inhoud_eenheid": "g",
+   "merk": "Materne",
+   "uitlekgewicht": false,
+   "verpakking": "groot"
+  },
+  {
+   "id": 2,
+   "aangemaakt": "2026-11-30T05:18:19",
+   "gewijzigd": "2026-11-30T05:18:19",
+   "notitie": "",
+   "barcode": "",
+   "naam": "Appelmoes",
+   "categorie": "Conserven",
+   "hoeveelheid": 1,
+   "eenheid": "bokaal",
+   "locatie": "Kelder",
+   "vervaldatum": "2027-06-01",
+   "datumtype": "THT",
+   "inhoud": 710,
+   "inhoud_eenheid": "g",
+   "merk": "Materne",
+   "minimum": 0,
+   "uitlekgewicht": false,
+   "verpakking": "groot"
+  },
+  {
+   "id": 3,
+   "aangemaakt": "2026-11-30T05:18:19",
+   "gewijzigd": "2026-11-30T05:18:19",
+   "notitie": "",
+   "barcode": "",
+   "naam": "Appelmoes",
+   "categorie": "Conserven",
+   "hoeveelheid": 3,
+   "eenheid": "bokaal",
+   "locatie": "Kelder",
+   "inhoud": 350,
+   "inhoud_eenheid": "g",
+   "merk": "Everyday",
+   "minimum": 0,
+   "uitlekgewicht": false,
+   "verpakking": "klein"
+  },
+  {
+   "id": 4,
+   "aangemaakt": "2026-11-30T05:18:19",
+   "gewijzigd": "2026-11-30T05:18:19",
+   "notitie": "",
+   "barcode": "",
+   "naam": "Tomatenblokjes",
+   "categorie": "Conserven",
+   "hoeveelheid": 1,
+   "eenheid": "blik",
+   "locatie": "Kelder",
+   "merk": "Cirio",
+   "minimum": 0,
+   "inhoud": null,
+   "inhoud_eenheid": "",
+   "uitlekgewicht": false
+  },
+  {
+   "id": 7,
+   "aangemaakt": "2026-11-30T05:18:19",
+   "gewijzigd": "2026-11-30T05:18:19",
+   "notitie": "",
+   "barcode": "",
+   "naam": "Champignons",
+   "categorie": "Groenten",
+   "hoeveelheid": 1,
+   "eenheid": "pak",
+   "locatie": "Koelkast",
+   "vervaldatum": "2030-01-01",
+   "datumtype": "TGT",
+   "minimum": 2,
+   "inhoud": null,
+   "inhoud_eenheid": "",
+   "uitlekgewicht": false,
+   "merk": ""
+  },
+  {
+   "id": 9,
+   "aangemaakt": "2026-11-30T05:18:19",
+   "gewijzigd": "2026-11-30T05:18:19",
+   "notitie": "",
+   "barcode": "",
+   "naam": "Melk",
+   "categorie": "Zuivel & eieren",
+   "hoeveelheid": 2,
+   "eenheid": "fles",
+   "locatie": "Kelder",
+   "vervaldatum": "2030-02-01",
+   "datumtype": "THT",
+   "inhoud": 1,
+   "inhoud_eenheid": "l",
+   "merk": "Everyday",
+   "minimum": 0,
+   "uitlekgewicht": false
+  },
+  {
+   "id": 10,
+   "aangemaakt": "2026-11-30T05:18:19",
+   "gewijzigd": "2026-11-30T05:18:19",
+   "notitie": "",
+   "barcode": "",
+   "naam": "Tomatenblokjes",
+   "categorie": "Conserven",
+   "hoeveelheid": 1,
+   "eenheid": "blik",
+   "locatie": "Kelder",
+   "merk": "Boni",
+   "minimum": 0,
+   "inhoud": null,
+   "inhoud_eenheid": "",
+   "uitlekgewicht": false,
+   "geopend": "2026-11-30",
+   "gesloten_id": 6
+  },
+  {
+   "id": 11,
+   "aangemaakt": "2026-11-30T05:18:19",
+   "gewijzigd": "2026-11-30T05:18:19",
+   "notitie": "",
+   "barcode": "",
+   "naam": "Yoghurt",
+   "categorie": "Zuivel & eieren",
+   "hoeveelheid": 1,
+   "eenheid": "pot",
+   "locatie": "Koelkast",
+   "minimum": 0,
+   "inhoud": null,
+   "inhoud_eenheid": "",
+   "uitlekgewicht": false,
+   "merk": ""
+  },
+  {
+   "id": 99,
+   "aangemaakt": "2026-11-30T05:18:19",
+   "gewijzigd": "2026-11-30T05:18:19",
+   "notitie": "",
+   "barcode": "",
+   "naam": "Melk",
+   "categorie": "Zuivel & eieren",
+   "hoeveelheid": 1,
+   "eenheid": "fles",
+   "locatie": "Kelder",
+   "vervaldatum": "2030-02-01",
+   "datumtype": "THT",
+   "inhoud": 1,
+   "inhoud_eenheid": "l",
+   "merk": "Everyday",
+   "minimum": 0,
+   "uitlekgewicht": false,
+   "geopend": "2026-11-28",
+   "gesloten_id": 9
+  }
+ ],
+ "boodschappen": [
+  {
+   "id": 5,
+   "naam": "Tomatenblokjes",
+   "hoeveelheid": 3,
+   "eenheid": "blik",
+   "minimum_maat": "",
+   "minimum_tekort": 3,
+   "product_id": 4,
+   "afgevinkt": 0,
+   "bron": "minimum"
+  },
+  {
+   "id": 8,
+   "naam": "Champignons",
+   "hoeveelheid": 1,
+   "eenheid": "pak",
+   "minimum_sleutel": "",
+   "minimum_tekort": 1,
+   "product_id": 7,
+   "afgevinkt": 0,
+   "bron": "minimum"
+  },
+  {
+   "id": 17,
+   "naam": "Brood",
+   "hoeveelheid": 1,
+   "eenheid": "stuks",
+   "product_id": null,
+   "afgevinkt": 0,
+   "bron": "handmatig"
+  }
+ ],
+ "recepten": [
+  {
+   "id": 12,
+   "aangemaakt": "2026-11-30T05:18:19",
+   "titel": "Erwtjes met wortelen",
+   "personen": 2,
+   "bereidingstijd": "20 min",
+   "stappen": "Kook de erwtjes.\nVoeg de wortelen toe.",
+   "notities": "",
+   "gewijzigd": "2026-11-30T05:18:19",
+   "soort": "Bijgerecht",
+   "categorieen": [],
+   "favoriet": false,
+   "ingredienten": [
+    {
+     "id": 13,
+     "recept_id": 12,
+     "volgorde": 0,
+     "hoeveelheid": 300,
+     "eenheid": "g",
+     "naam": "doperwten",
+     "voorraadnaam": ""
+    },
+    {
+     "id": 14,
+     "recept_id": 12,
+     "volgorde": 1,
+     "hoeveelheid": 2,
+     "eenheid": "stuks",
+     "naam": "wortelen",
+     "voorraadnaam": ""
+    }
+   ]
+  }
+ ],
+ "gebeurtenissen": [
+  {
+   "soort": "geopend",
+   "naam": "Tomatenblokjes",
+   "tijdstip": "2026-11-30T05:18:19"
+  },
+  {
+   "soort": "weggegooid",
+   "naam": "Yoghurt",
+   "tijdstip": "2026-11-30T05:18:19"
+  }
+ ],
+ "barcodes": {},
+ "catalogus": [
+  {
+   "naam": "Appelmoes",
+   "aantal": 3,
+   "eerst": "2026-11-30T05:18:19",
+   "varianten": [
+    {
+     "merk": "Materne",
+     "inhoud": 710,
+     "inhoud_eenheid": "g",
+     "uitlekgewicht": false,
+     "verpakking": "groot"
+    },
+    {
+     "merk": "Everyday",
+     "inhoud": 350,
+     "inhoud_eenheid": "g",
+     "uitlekgewicht": false,
+     "verpakking": "klein"
+    }
+   ],
+   "eenheid": "bokaal",
+   "categorie": "Conserven",
+   "locatie": "Kelder",
+   "datumtype": "THT",
+   "hoeveelheid": 3,
+   "merk": "Everyday",
+   "inhoud": 350,
+   "inhoud_eenheid": "g",
+   "uitlekgewicht": false,
+   "laatst": "2026-11-30T05:18:19",
+   "verpakking": "klein",
+   "prijzen": [
+    {
+     "winkel": "Colruyt",
+     "prijs": 1.89,
+     "per": "bokaal"
+    },
+    {
+     "winkel": "Aldi",
+     "prijs": 0.99,
+     "per": "bokaal",
+     "merk": "Everyday"
+    }
+   ],
+   "favoriete_winkel": "Colruyt"
+  },
+  {
+   "naam": "Tomatenblokjes",
+   "aantal": 2,
+   "eerst": "2026-11-30T05:18:19",
+   "varianten": [
+    {
+     "merk": "Cirio",
+     "inhoud": null,
+     "inhoud_eenheid": "",
+     "uitlekgewicht": false
+    },
+    {
+     "merk": "Boni",
+     "inhoud": null,
+     "inhoud_eenheid": "",
+     "uitlekgewicht": false
+    }
+   ],
+   "eenheid": "blik",
+   "categorie": "Conserven",
+   "locatie": "Kelder",
+   "hoeveelheid": 1,
+   "merk": "Boni",
+   "inhoud": null,
+   "inhoud_eenheid": "",
+   "uitlekgewicht": false,
+   "laatst": "2026-11-30T05:18:19",
+   "minimum": 4
+  },
+  {
+   "naam": "Champignons",
+   "aantal": 1,
+   "eerst": "2026-11-30T05:18:19",
+   "varianten": [
+    {
+     "merk": "",
+     "inhoud": null,
+     "inhoud_eenheid": "",
+     "uitlekgewicht": false
+    }
+   ],
+   "eenheid": "pak",
+   "categorie": "Groenten",
+   "locatie": "Koelkast",
+   "datumtype": "TGT",
+   "hoeveelheid": 1,
+   "merk": "",
+   "inhoud": null,
+   "inhoud_eenheid": "",
+   "uitlekgewicht": false,
+   "laatst": "2026-11-30T05:18:19"
+  },
+  {
+   "naam": "Melk",
+   "aantal": 1,
+   "eerst": "2026-11-30T05:18:19",
+   "varianten": [
+    {
+     "merk": "Everyday",
+     "inhoud": 1,
+     "inhoud_eenheid": "l",
+     "uitlekgewicht": false
+    }
+   ],
+   "eenheid": "fles",
+   "categorie": "Zuivel & eieren",
+   "locatie": "Kelder",
+   "datumtype": "THT",
+   "hoeveelheid": 3,
+   "merk": "Everyday",
+   "inhoud": 1,
+   "inhoud_eenheid": "l",
+   "uitlekgewicht": false,
+   "laatst": "2026-11-30T05:18:19"
+  },
+  {
+   "naam": "Yoghurt",
+   "aantal": 1,
+   "eerst": "2026-11-30T05:18:19",
+   "varianten": [
+    {
+     "merk": "",
+     "inhoud": null,
+     "inhoud_eenheid": "",
+     "uitlekgewicht": false
+    }
+   ],
+   "eenheid": "pot",
+   "categorie": "Zuivel & eieren",
+   "locatie": "Koelkast",
+   "hoeveelheid": 2,
+   "merk": "",
+   "inhoud": null,
+   "inhoud_eenheid": "",
+   "uitlekgewicht": false,
+   "laatst": "2026-11-30T05:18:19"
+  }
+ ],
+ "planning": [
+  {
+   "id": 15,
+   "datum": "2030-01-07",
+   "maaltijd": "Avondeten",
+   "recept_id": 12,
+   "tekst": "",
+   "personen": 2,
+   "klaar": false
+  },
+  {
+   "id": 16,
+   "datum": "2030-01-08",
+   "maaltijd": "Avondeten",
+   "recept_id": null,
+   "tekst": "Uit eten",
+   "personen": null,
+   "klaar": false
+  }
+ ],
+ "instellingen": {
+  "tgt_dagen": 2,
+  "tht_dagen": 3,
+  "locaties": [
+   "Koelkast",
+   "Diepvries",
+   "Voorraadkast"
+  ],
+  "categorieen": [
+   "Groenten",
+   "Fruit",
+   "Zuivel & eieren",
+   "Vlees & vis",
+   "Brood & granen",
+   "Pasta, rijst & peulvruchten",
+   "Conserven",
+   "Kruiden & sauzen",
+   "Snacks & zoet",
+   "Dranken",
+   "Diepvriesproducten",
+   "Overig"
+  ],
+  "recept_soorten": [
+   "Ontbijt",
+   "Lunch",
+   "Voorgerecht",
+   "Soep",
+   "Salade",
+   "Hoofdgerecht",
+   "Bijgerecht",
+   "Dessert",
+   "Gebak",
+   "Snack",
+   "Saus",
+   "Drank"
+  ],
+  "recept_categorieen": [
+   "Vegetarisch",
+   "Vlees",
+   "Vis",
+   "Pasta",
+   "Snel",
+   "Feestelijk"
+  ],
+  "winkels": [
+   "Colruyt",
+   "Aldi"
+  ],
+  "maaltijden": [
+   "Ontbijt",
+   "Lunch",
+   "Avondeten"
+  ],
+  "eenheden": [
+   "stuks",
+   "g",
+   "kg",
+   "ml",
+   "cl",
+   "dl",
+   "l",
+   "pak",
+   "blik",
+   "fles",
+   "pot",
+   "zak",
+   "doos"
+  ],
+  "inhoud_eenheden": [
+   "g",
+   "kg",
+   "ml",
+   "cl",
+   "dl",
+   "l"
+  ]
+ },
+ "laatste_backup": "2026-11-30T05:18:19"
+}

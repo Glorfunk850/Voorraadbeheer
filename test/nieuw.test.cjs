@@ -1,6 +1,6 @@
-// Versie 2 (index.html): gegevens van de vorige versie overnemen, scherm op gsm en laptop, back-up en synchroniseren.
+// De app (index.html): gegevens van de vorige versie overnemen, scherm op gsm en laptop, back-up, pdf, melding en synchroniseren.
 //
-//  1. De vorige versie (oud.html) vullen via haar eigen opslag; daarna index.html openen: alles is overgenomen,
+//  1. De opslag van de vorige versie vullen (test/vorige-versie.json); daarna de app openen: alles is overgenomen,
 //     de gegevens van de vorige versie blijven onaangeroerd, en na herladen of gewiste localStorage is alles er nog.
 //  2. Geen horizontaal scrollen op een smalle gsm; op een breed scherm menu links en het product rechts ernaast.
 //  3. Back-up downloaden en terugzetten (ook een back-up van de vorige versie).
@@ -120,36 +120,37 @@ async function main() {
     return page;
   };
 
-  // ---------- 1. de vorige versie vullen ----------
-  const A = await toestel();
-  await A.goto(basis + 'oud.html#voorraad'); await A.waitForTimeout(1200);
-  const api = (m, u, d) => A.evaluate(async ([m, u, d]) => (await fetch(u, { method: m, body: d ? JSON.stringify(d) : undefined })).json(), [m, u, d]);
-  const P = (d) => api('POST', 'api/producten', d);
-  await P({ naam: 'Appelmoes', merk: 'Materne', hoeveelheid: 2, eenheid: 'bokaal', locatie: 'Voorraadkast', vervaldatum: '2027-03-01', datumtype: 'THT', minimum: 2, inhoud: 710, inhoud_eenheid: 'g', verpakking: 'groot', categorie: 'Conserven' });
-  await P({ naam: 'Appelmoes', merk: 'Materne', hoeveelheid: 1, eenheid: 'bokaal', locatie: 'Kelder', vervaldatum: '2027-06-01', datumtype: 'THT', inhoud: 710, inhoud_eenheid: 'g', verpakking: 'groot', categorie: 'Conserven' });
-  await P({ naam: 'Appelmoes', merk: 'Everyday', hoeveelheid: 3, eenheid: 'bokaal', locatie: 'Kelder', inhoud: 350, inhoud_eenheid: 'g', verpakking: 'klein', categorie: 'Conserven' });
-  await P({ naam: 'Champignons', hoeveelheid: 1, eenheid: 'pak', locatie: 'Koelkast', vervaldatum: '2030-01-01', datumtype: 'TGT', minimum: 2, categorie: 'Groenten' });
-  await api('POST', 'api/prijzen', { naam: 'Appelmoes', eenheid: 'bokaal', prijzen: [{ winkel: 'Colruyt', prijs: 1.89, per: 'bokaal' }] });
-  await api('POST', 'api/recepten', { titel: 'Erwtjes met wortelen', personen: 2, ingredienten: [{ hoeveelheid: 300, eenheid: 'g', naam: 'doperwten' }], stappen: 'Kook de erwtjes.' });
-  await api('POST', 'api/boodschappen', { naam: 'Melk', hoeveelheid: 2, eenheid: 'l' });
-  await A.waitForTimeout(800);
-  const oud = await opslag(A, 'gegevens');
-  controle(oud && oud.producten.length === 4, `vorige versie heeft ${oud && oud.producten.length} voorraadregels`);
+  // ---------- 1. gegevens van de vorige versie op het toestel (test/vorige-versie.json, gemaakt met die versie) ----------
+  const oud = JSON.parse(fs.readFileSync(path.join(__dirname, 'vorige-versie.json'), 'utf8'));
   const oudTekst = JSON.stringify(oud);
+  const A = await toestel();
+  await A.goto(basis + 'manifest.webmanifest'); // zelfde adres, nog zonder app: de opslag van de vorige versie vullen
+  await A.evaluate((g) => new Promise((ok) => {
+    const r = indexedDB.open('voorraadbeheer', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('staat');
+    r.onsuccess = () => { const t = r.result.transaction('staat', 'readwrite'); t.objectStore('staat').put(g, 'gegevens'); t.oncomplete = () => { r.result.close(); ok(); }; };
+  }), oud);
 
-  // ---------- 2. nieuwe versie: overnemen ----------
+  // ---------- 2. de app: overnemen ----------
   await A.goto(basis + '#voorraad'); await A.waitForTimeout(1500);
   const welkom = await A.locator('#dlg-tekst').textContent().catch(() => '');
-  controle(/overgenomen: 3 producten, 1 recepten en/.test(welkom || ''), `welkomstvenster na het overnemen (${welkom})`);
+  controle(/overgenomen: \d+ producten, 1 recepten en 3 boodschappen/.test(welkom || ''), `welkomstvenster na het overnemen (${welkom})`);
   await dialogenSluiten(A);
   let S = await gegevens(A);
-  const appelmoes = S.producten.filter((p) => p.naam === 'Appelmoes');
-  controle(appelmoes.length === 2, `twee keer appelmoes (twee merken): ${appelmoes.map((p) => p.merk + ' ' + p.grootte).join(', ')}`);
-  const materne = appelmoes.find((p) => p.merk === 'Materne');
-  controle(materne && materne.verpakkingen.length === 2 && materne.grootte === 'groot' && materne.minimum === 2 && materne.prijzen.Colruyt === 1.89,
-    'Materne: 2 verpakkingen, groot, minimum 2, prijs bij Colruyt');
-  controle(S.recepten.length === 1 && S.boodschappen.some((b) => b.naam === 'Melk' && b.aantal === 2), 'recept en boodschap overgenomen');
-  controle((await A.locator('#weergave .product').count()) >= 3, 'producten staan op het scherm');
+  const zoek = (naam, merk) => S.producten.find((p) => p.naam === naam && p.merk === merk);
+  const materne = zoek('Appelmoes', 'Materne'), everyday = zoek('Appelmoes', 'Everyday');
+  controle(materne && materne.verpakkingen.length === 2 && materne.grootte === 'groot' && materne.minimum === 2 && materne.minimumAan && materne.prijzen.Colruyt === 1.89 && materne.favoriet === 'Colruyt',
+    'Appelmoes Materne: 2 verpakkingen (2 plaatsen), groot, minimum 2, prijs en favoriete winkel');
+  controle(everyday && everyday.grootte === 'klein' && everyday.prijzen.Aldi === 0.99 && !('Aldi' in materne.prijzen), 'Appelmoes Everyday: klein, met de prijs van dat merk');
+  const tomaten = S.producten.filter((p) => p.naam === 'Tomatenblokjes');
+  controle(tomaten.length === 2 && tomaten.some((p) => p.minimumAlleMerken && p.minimum === 4), 'Tomatenblokjes: twee merken, minimum 4 voor alle merken samen');
+  const melk = zoek('Melk', 'Everyday');
+  controle(melk && melk.verpakkingen.some((v) => v.geopend) && melk.inhoud === 1 && melk.inhoudEenheid === 'l', 'Melk: geopende verpakking en inhoud 1 l');
+  controle(S.recepten.length === 1 && S.recepten[0].ingredienten.length === 2 && S.planning.length === 2 && S.planning.some((m) => m.recept_id === S.recepten[0].id) && S.planning.some((m) => m.tekst === 'Uit eten'),
+    'recept met ingrediënten en planning (met recept en "Uit eten")');
+  controle(S.boodschappen.length === 3 && S.boodschappen.some((b) => b.naam === 'Brood') && S.weggegooid.length === 1, 'boodschappen en weggegooid overgenomen');
+  controle(S.instellingen.plaatsen.includes('Kelder') && S.catalogus.length >= 5, 'plaatsen en catalogus overgenomen');
+  controle((await A.locator('#weergave .product').count()) >= 5, 'producten staan op het scherm');
   controle(JSON.stringify(await opslag(A, 'gegevens')) === oudTekst, 'gegevens van de vorige versie onaangeroerd');
   await A.waitForTimeout(800);
   controle(!!(await opslag(A, 'gegevens2')), 'kopie in IndexedDB (voor meldingen en als reserve)');
@@ -209,7 +210,7 @@ async function main() {
   await fc.setFiles(oudPad); await B.waitForTimeout(300);
   controle(/vorige versie/.test(await B.textContent('#dlg-tekst')), 'back-up van de vorige versie herkend');
   await B.click('#dlg-ja'); await B.waitForTimeout(400);
-  controle((await gegevens(B)).producten.filter((p) => p.naam === 'Appelmoes').length === 2, 'back-up van de vorige versie omgezet');
+  controle((await gegevens(B)).producten.filter((p) => p.naam === 'Appelmoes').length === 2 && (await gegevens(B)).recepten.length === 1, 'back-up van de vorige versie omgezet');
 
   // ---------- pdf met twee kolommen inlezen (eigen kopie van pdf.js in de map vendor) ----------
   const pdfPagina = await browser.newPage();
