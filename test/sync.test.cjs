@@ -161,7 +161,7 @@ async function main() {
   const app = await appServer();
   const sync = await syncServer();
   await serverTesten(sync.adres);
-  const basis = `http://localhost:${app.address().port}/`;
+  const basis = `http://localhost:${app.address().port}/oud.html`;
   const browser = await chromium.launch();
 
   async function toestel(naam, hash = '#voorraad') {

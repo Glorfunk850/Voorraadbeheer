@@ -43,7 +43,7 @@ async function main() {
   controle(/<img(?![^>]*\balt=")/.test(tekst) === false, 'elke afbeelding heeft een beschrijving (alt)');
 
   const srv = await server();
-  const basis = `http://localhost:${srv.address().port}/`;
+  const basis = `http://localhost:${srv.address().port}/oud.html`;
   const browser = await chromium.launch();
   const ctx = await browser.newContext({ serviceWorkers: 'block', viewport: { width: 390, height: 780 }, acceptDownloads: true });
   const page = await ctx.newPage();

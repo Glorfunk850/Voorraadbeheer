@@ -30,7 +30,7 @@ const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0
 
 async function main() {
   const srv = await server();
-  const basis = `http://localhost:${srv.address().port}/`;
+  const basis = `http://localhost:${srv.address().port}/oud.html`;
   const browser = await chromium.launch();
   const ctx = await browser.newContext({ serviceWorkers: 'block' });
   const page = await ctx.newPage();

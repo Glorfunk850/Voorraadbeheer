@@ -42,7 +42,7 @@ const NEP = () => {
 
 async function main() {
   const srv = await server();
-  const basis = `http://localhost:${srv.address().port}/`;
+  const basis = `http://localhost:${srv.address().port}/oud.html`;
   const browser = await chromium.launch();
   const ctx = await browser.newContext({ serviceWorkers: 'block' });
   await ctx.addInitScript(NEP);

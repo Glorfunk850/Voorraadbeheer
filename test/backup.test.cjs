@@ -32,7 +32,7 @@ const controle = (ok, tekst) => { console.log(ok ? 'OK  ' : 'FOUT', tekst); if (
 
 async function main() {
   const srv = await server();
-  const basis = `http://localhost:${srv.address().port}/`;
+  const basis = `http://localhost:${srv.address().port}/oud.html`;
   const browser = await chromium.launch();
   const toestel = async () => {
     const ctx = await browser.newContext({ serviceWorkers: 'block', acceptDownloads: true });

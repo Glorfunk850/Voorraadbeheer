@@ -89,7 +89,7 @@ async function zichtbaar(page, binnen) {
 
 async function main() {
   const srv = await server();
-  const basis = `http://localhost:${srv.address().port}/`;
+  const basis = `http://localhost:${srv.address().port}/oud.html`;
   const browser = await chromium.launch();
   const fouten = [];
   let gemeten = 0;

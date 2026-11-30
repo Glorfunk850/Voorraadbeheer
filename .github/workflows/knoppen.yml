@@ -15,7 +15,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-      - name: Versienummer gelijk in sw.js en app.js
+      - name: Versienummer gelijk in sw.js en index.html
         run: node test/versie.test.cjs
       - name: Recepten uit pdf inlezen
         run: node test/recepten.test.cjs
@@ -23,6 +23,9 @@ jobs:
         run: |
           npm install --no-save --no-package-lock playwright@1.49.1
           npx playwright install --with-deps chromium
+      - name: Nieuwe versie (index.html) - gegevens overnemen, gsm en laptop, back-up, pdf en synchroniseren
+        run: node test/nieuw.test.cjs
+      # De tests hieronder controleren de vorige versie, die bereikbaar blijft als oud.html.
       - name: Alle knoppen aanklikken
         run: node test/knoppen.test.cjs
       - name: Back-up van toestel A naar B terugzetten

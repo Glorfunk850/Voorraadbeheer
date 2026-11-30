@@ -4,9 +4,31 @@ Alles werkt in de browser: je gegevens staan op het toestel zelf (ook offline).
 Er is geen AI-dienst en er wordt niets naar buiten gestuurd. Alleen als je **synchroniseren tussen toestellen**
 aanzet, gaan je gegevens naar je eigen server, en dan versleuteld: die server kan ze niet lezen (zie verder).
 
-Voorlopig uitgeschakeld: barcodes scannen en recepten inlezen vanaf een foto (of een gescande pdf).
-Recepten toevoegen kan door een pdf met tekst te kiezen of door het recept zelf te typen.
-(Het bestand `barcode.js` wordt niet meer gebruikt en is bewaard voor later.)
+## Versie 2 (vanaf versie 100)
+
+De app heeft een nieuw uiterlijk met kaarten: `index.html` is de nieuwe versie (alles in één bestand).
+Op een gsm staat het menu onderaan; op een breed scherm (laptop) staat het menu links, de lijst in het midden
+en opent een product, recept of de instellingen rechts ernaast.
+
+- **Je gegevens gaan mee.** Bij de eerste start leest de nieuwe versie de gegevens van de vorige versie op dat toestel
+  (in de browser of de Android-app) en zet ze om. Je krijgt een venster met wat overgenomen is. De gegevens van de
+  vorige versie blijven onaangeroerd staan. Vergeten of opnieuw nodig: Instellingen → Gegevens → **Gegevens van de
+  oude versie overnemen**.
+- **De vorige versie blijft bereikbaar** als `oud.html` (Instellingen → Gegevens → Oude versie openen), met haar eigen
+  gegevens en de handleiding. Wat je daar wijzigt, komt niet vanzelf in de nieuwe versie.
+- **Back-ups** van de vorige versie kun je gewoon terugzetten in de nieuwe: ze worden omgezet.
+- **Synchroniseren opnieuw koppelen.** De nieuwe versie gebruikt dezelfde server (`sync-adres.js`), maar een nieuwe
+  code. Zet op het eerste toestel bij Instellingen → Synchroniseren **Nieuwe code maken**, en op het andere toestel
+  **Code invoeren** (of een foto van de QR-code). Kies daar **Vervangen**, zodat je niets dubbel krijgt.
+- **Meldingen** (Instellingen → Meldingen → Melding op dit toestel) en **Bewaren in een bestand** (laptop, Chrome of
+  Edge) zet je in de nieuwe versie opnieuw aan.
+- Barcodes scannen en recepten van een foto zijn er niet meer. Een recept toevoegen kan door het te typen, de tekst
+  te plakken of een pdf te kiezen (ook met twee kolommen).
+- Nog niet in de nieuwe versie: de handleiding, het probleemlogboek en de statistieken. Die staan nog in `oud.html`.
+  De rest van deze LEESMIJ beschrijft vooral de vorige versie.
+
+De tests: `test/nieuw.test.cjs` controleert de nieuwe versie (overnemen, gsm en laptop, back-up, pdf, synchroniseren
+via de echte servercode); de andere tests controleren de vorige versie op `oud.html`.
 
 ## Loopt de app vast?
 

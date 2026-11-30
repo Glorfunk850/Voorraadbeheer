@@ -72,7 +72,7 @@ const zichtbareKnoppen = async (page, binnen) => Promise.all((await zichtbaar(pa
 
 async function main() {
   const srv = await server();
-  const basis = `http://localhost:${srv.address().port}/`;
+  const basis = `http://localhost:${srv.address().port}/oud.html`;
   const browser = await chromium.launch();
   const fouten = [];
   let getest = 0;
