@@ -1,4 +1,4 @@
-// Brug tussen de webapp en Android (alleen in de apk; de webapp zelf blijft ongewijzigd).
+// Brug tussen de webapp (index.html) en Android (alleen in de apk).
 // Vult aan wat de Android-WebView niet kan: downloads, afdrukken, scherm aan laten en meldingen.
 (function () {
   if (window.__voorraadApp || !window.VoorraadApp) return;
@@ -111,11 +111,15 @@
     r.onerror = function () {};
     r.onsuccess = function () {
       var db = r.result;
-      Promise.all([lezen(db, 'gegevens'), lezen(db, 'melding')]).then(function (uit) {
+      Promise.all([lezen(db, 'gegevens2'), lezen(db, 'melding')]).then(function (uit) {
         db.close();
-        var g = uit[0] || {}, m = uit[1] || {}, inst = g.instellingen || {};
-        var producten = (g.producten || []).filter(function (p) { return p && p.vervaldatum && p.hoeveelheid > 0; })
-          .map(function (p) { return { naam: String(p.naam || ''), vervaldatum: String(p.vervaldatum), datumtype: p.datumtype === 'TGT' ? 'TGT' : 'THT' }; });
+        var g = uit[0] || {}, m = uit[1] || {}, inst = { tgt_dagen: 3, tht_dagen: 3 }; // alles wat binnen 3 dagen op moet
+        var producten = [];
+        (g.producten || []).forEach(function (p) {
+          (p && p.verpakkingen || []).forEach(function (v) {
+            if (v && v.datum && (v.geopend || +v.aantal > 0)) producten.push({ naam: String(p.naam || ''), vervaldatum: String(v.datum).slice(0, 10), datumtype: v.type === 'TGT' ? 'TGT' : 'THT' });
+          });
+        });
         var staat = JSON.stringify({ aan: !!m.aan, laatst: m.laatst || '', tgt_dagen: inst.tgt_dagen == null ? 2 : inst.tgt_dagen,
           tht_dagen: inst.tht_dagen == null ? 3 : inst.tht_dagen, producten: producten });
         if (staat !== vorige) { vorige = staat; A.staat(staat); }
