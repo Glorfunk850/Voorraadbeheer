@@ -31,6 +31,13 @@ iconen (installeren), `sync-adres.js` (adres van je synchronisatieserver), de ma
 Op een **gsm** staat het menu onderaan. Op een **breed scherm** (laptop) staat het menu links, de lijst in het midden,
 en opent een product, recept of de instellingen rechts ernaast.
 
+## Handleiding
+
+In de app: tandwiel → **Handleiding lezen** (`handleiding.html`), met schermafbeeldingen bij elke stap; ze werkt ook
+zonder internet. De afbeeldingen staan in de map `handleiding/` en zijn gemaakt met verzonnen voorbeeldgegevens
+(`scripts/voorbeeldgegevens.json`). Verandert het uiterlijk van de app, maak ze dan opnieuw met
+`node scripts/handleiding-afbeeldingen.cjs` (vereist Playwright). Een nieuwe afbeelding zet je ook in de lijst in `sw.js`.
+
 ## Gegevens van de vorige versie
 
 De vorige versie van de app (tot versie 96) bewaarde haar gegevens in een andere vorm. Bij de **eerste start** van
@@ -134,6 +141,8 @@ Bij elke wijziging op GitHub draaien de tests (tabblad **Actions**). Zie je een 
 vinkje, zet dan geen nieuwe versie online.
 
 - `test/versie.test.cjs`: het versienummer is gelijk in `sw.js` en `index.html`.
+- `test/handleiding.test.cjs`: elke afbeelding van de handleiding bestaat, wordt gebruikt en is offline beschikbaar;
+  de inhoud verwijst naar bestaande hoofdstukken.
 - `test/nieuw.test.cjs`: gegevens van de vorige versie overnemen (met `test/vorige-versie.json`, gemaakt met die
   versie), gsm- en laptopindeling, back-up downloaden en terugzetten, een pdf met twee kolommen inlezen, de melding op
   de achtergrond, en synchroniseren tussen twee toestellen via de echte servercode.

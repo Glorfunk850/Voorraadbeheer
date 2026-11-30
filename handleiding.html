@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1c1c1e" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="icoon.svg" type="image/svg+xml">
+<title>Handleiding Voorraad</title>
+<style>
+/* Handleiding: één kolom tekst, schermafbeeldingen in een gsm-kader ernaast of eronder. Kleuren = die van de app. */
+:root {
+  --tekst: #1d1d1f; --stil: #6e6e73; --lijn: #e4e4e7; --veld: #f4f4f6; --kaart: #ffffff; --grond: #eef0ee;
+  --accent: #2b6f4e; --accent-zacht: #eaf3ee; --oranje: #b36b00;
+  --font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+@media (prefers-color-scheme: dark) { :root { --tekst: #f2f2f4; --stil: #a1a1a6; --lijn: #2c2c2f; --veld: #26262a; --kaart: #1c1c1e; --grond: #121213;
+  --accent: #6cc79b; --accent-zacht: #1f3229; --oranje: #f0a830; color-scheme: dark; } }
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 70px; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+body { margin: 0; background: var(--grond); color: var(--tekst); font: 16px/1.6 var(--font); -webkit-font-smoothing: antialiased; }
+a { color: var(--accent); }
+.balk { position: sticky; top: 0; z-index: 5; background: var(--kaart); border-bottom: 1px solid var(--lijn); }
+.balk div { max-width: 980px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; }
+.balk b { font-size: 1.05rem; }
+.terug { display: inline-flex; align-items: center; gap: 6px; text-decoration: none; font-weight: 600; font-size: .92rem; background: var(--accent); color: var(--kaart); border-radius: 10px; padding: 7px 12px; }
+main { max-width: 980px; margin: 0 auto; padding: 20px 16px 60px; display: grid; gap: 18px; }
+h1 { font-size: 1.9rem; letter-spacing: -.02em; margin: 6px 0 0; text-wrap: balance; }
+.inleiding { color: var(--stil); margin: 0; max-width: 62ch; }
+.inhoud { background: var(--kaart); border-radius: 18px; padding: 16px 18px; }
+.inhoud h2 { font-size: .8rem; text-transform: uppercase; letter-spacing: .06em; color: var(--stil); margin: 0 0 8px; }
+.inhoud ol { margin: 0; padding-left: 1.3rem; columns: 2 220px; column-gap: 28px; }
+.inhoud li { break-inside: avoid; padding: 2px 0; }
+.inhoud li::marker { color: var(--accent); font-weight: 600; }
+section { background: var(--kaart); border-radius: 18px; padding: 20px 18px; display: grid; gap: 14px; }
+section h2 { margin: 0; font-size: 1.35rem; letter-spacing: -.01em; display: flex; gap: 10px; align-items: baseline; }
+section h2 span { color: var(--accent); font-size: .95rem; font-variant-numeric: tabular-nums; }
+section h3 { margin: 4px 0 0; font-size: 1.05rem; }
+section p { margin: 0; max-width: 65ch; }
+.stappen { margin: 0; padding-left: 1.3rem; display: grid; gap: 6px; max-width: 65ch; }
+.stappen li::marker { color: var(--accent); font-weight: 700; }
+ul.lijst { margin: 0; padding-left: 1.2rem; display: grid; gap: 4px; max-width: 65ch; }
+.tip { background: var(--accent-zacht); border-radius: 12px; padding: 10px 14px; max-width: 65ch; }
+.tip b { color: var(--accent); }
+.let { background: var(--veld); border-left: 3px solid var(--oranje); border-radius: 8px; padding: 10px 14px; max-width: 65ch; }
+.beelden { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; }
+figure { margin: 0; width: 240px; max-width: 100%; display: grid; gap: 6px; }
+figure img { width: 100%; height: auto; display: block; border-radius: 22px; border: 6px solid #2a2b2e; background: #2a2b2e; }
+figure.breed { width: 100%; }
+figure.breed img { border-radius: 10px; border-width: 8px; }
+figcaption { font-size: .82rem; color: var(--stil); line-height: 1.4; }
+kbd, .knop { font: inherit; font-weight: 600; background: var(--veld); border: 1px solid var(--lijn); border-radius: 6px; padding: 0 6px; white-space: nowrap; }
+.naarboven { justify-self: end; font-size: .85rem; }
+@media (max-width: 560px) {
+  figure { width: calc(50% - 8px); }
+  figure img { border-radius: 14px; border-width: 4px; }
+  h1 { font-size: 1.55rem; }
+}
+@media print {
+  .balk, .naarboven { display: none; }
+  body { background: #fff; }
+  section { break-inside: avoid-page; border: 1px solid #ddd; }
+  figure { width: 190px; }
+}
+</style>
+</head>
+<body>
+<header class="balk"><div><b>Handleiding</b><a class="terug" href="./">← Naar de app</a></div></header>
+<main>
+  <div>
+    <h1>Voorraad: zo werkt de app</h1>
+    <p class="inleiding">Houd je voorraad, boodschappen, recepten en maaltijden bij, op je gsm en op je laptop. De voorbeelden op de afbeeldingen zijn verzonnen; bij jou staan je eigen producten.</p>
+  </div>
+
+  <nav class="inhoud" aria-label="Inhoud">
+    <h2>Inhoud</h2>
+    <ol>
+      <li><a href="#overzicht">De app in één oogopslag</a></li>
+      <li><a href="#voorraad">Je voorraad</a></li>
+      <li><a href="#toevoegen">Een product toevoegen</a></li>
+      <li><a href="#product">Een product bekijken en aanpassen</a></li>
+      <li><a href="#minimum">Minimum: vanzelf op je lijst</a></li>
+      <li><a href="#prijzen">Prijzen per winkel</a></li>
+      <li><a href="#meer">Voedingswaarden, tags en acties</a></li>
+      <li><a href="#boodschappen">Boodschappen</a></li>
+      <li><a href="#catalogus">Catalogus</a></li>
+      <li><a href="#recepten">Recepten</a></li>
+      <li><a href="#planner">Planner</a></li>
+      <li><a href="#sync">Synchroniseren tussen toestellen</a></li>
+      <li><a href="#backup">Back-up en herstelpunten</a></li>
+      <li><a href="#meldingen">Meldingen en dit toestel</a></li>
+      <li><a href="#lijsten">Je eigen winkels, plaatsen en meer</a></li>
+      <li><a href="#installeren">Installeren en je gegevens</a></li>
+    </ol>
+  </nav>
+
+  <section id="overzicht">
+    <h2><span>1</span> De app in één oogopslag</h2>
+    <p>Onderaan staat het menu met vijf onderdelen: <b>Voorraad</b>, <b>Boodschappen</b>, <b>Catalogus</b>, <b>Recepten</b> en <b>Planner</b>. Het getal bij Boodschappen toont hoeveel je nog moet kopen. Rechtsboven, het <b>tandwiel</b>, opent de instellingen. Met de groene <b>+</b> voeg je iets toe.</p>
+    <p>Op een <b>laptop</b> (of een tablet die je dwars houdt) staat het menu links. Tik je op een product, dan opent het rechts naast de lijst, zodat je de lijst blijft zien.</p>
+    <div class="beelden">
+      <figure><img src="handleiding/voorraad.jpg" alt="Het voorraadscherm op een gsm" loading="lazy"><figcaption>Op de gsm: menu onderaan.</figcaption></figure>
+      <figure class="breed"><img src="handleiding/laptop.jpg" alt="De app op een laptop met een product rechts open" loading="lazy"><figcaption>Op de laptop: menu links, lijst in het midden, product rechts.</figcaption></figure>
+    </div>
+  </section>
+
+  <section id="voorraad">
+    <h2><span>2</span> Je voorraad</h2>
+    <p>Je producten staan per <b>categorie</b>. Tik op de naam van een categorie om ze open of dicht te klappen. Bovenaan staan twee extra groepen:</p>
+    <ul class="lijst">
+      <li><b>Op te gebruiken</b>: wat binnen 3 dagen op moet, of verlopen is (in het rood).</li>
+      <li><b>Geopend</b>: producten met een geopende verpakking.</li>
+    </ul>
+    <p>Rechts zie je hoeveel je hebt. Staat er <em>onder minimum</em>, dan staat het product (of komt het) op je boodschappenlijst. Met het <b>zoekveld</b> zoek je op naam, merk, plaats, categorie of tag.</p>
+    <p>Moet er iets op, dan verschijnt bij het openen van de app (hoogstens één keer per dag) het venster <b>Op te gebruiken</b>.</p>
+    <div class="beelden">
+      <figure><img src="handleiding/voorraad.jpg" alt="Voorraad met Op te gebruiken en Geopend bovenaan" loading="lazy"><figcaption>Bovenaan wat op moet en wat geopend is.</figcaption></figure>
+      <figure><img src="handleiding/zoeken.jpg" alt="Zoeken op tomaten" loading="lazy"><figcaption>Zoeken: “tomaten” vindt beide merken.</figcaption></figure>
+      <figure><img src="handleiding/op-te-gebruiken.jpg" alt="Venster Op te gebruiken" loading="lazy"><figcaption>Het venster bij het openen.</figcaption></figure>
+    </div>
+  </section>
+
+  <section id="toevoegen">
+    <h2><span>3</span> Een product toevoegen</h2>
+    <ol class="stappen">
+      <li>Tik op de groene <span class="knop">+</span> rechtsonder in Voorraad.</li>
+      <li>Typ de naam. Terwijl je typt, verschijnen de producten uit je <b>catalogus</b> die passen, met merk, grootte, inhoud en de goedkoopste prijs.</li>
+      <li>Tik op het juiste product: merk, verpakking (klein of groot), eenheid, inhoud, categorie en prijzen worden ingevuld. Staat het er niet bij, typ dan gewoon verder en vul de rest zelf in.</li>
+      <li>Vul het aantal, de plaats en de houdbaarheidsdatum in en tik op <span class="knop">Bewaar product</span>.</li>
+    </ol>
+    <div class="beelden">
+      <figure><img src="handleiding/product-nieuw.jpg" alt="Nieuw product met voorstellen uit de catalogus" loading="lazy"><figcaption>Voorstellen uit de catalogus tijdens het typen.</figcaption></figure>
+      <figure><img src="handleiding/product-uit-catalogus.jpg" alt="Gegevens ingevuld uit de catalogus" loading="lazy"><figcaption>Na het kiezen is alles ingevuld.</figcaption></figure>
+    </div>
+  </section>
+
+  <section id="product">
+    <h2><span>4</span> Een product bekijken en aanpassen</h2>
+    <p>Tik op een product in je voorraad. Alles staat in kaarten onder elkaar; pas aan wat je wilt en tik op <span class="knop">Bewaar product</span>. Met het kruisje linksboven sluit je zonder te bewaren.</p>
+    <h3>Bovenaan</h3>
+    <ul class="lijst">
+      <li><b>Naam en merk.</b> Wijzig je de naam, dan verandert hij ook in de catalogus, zonder dat het product er twee keer komt.</li>
+      <li><b>Verpakking</b>: <em>Niet opgegeven</em>, <em>Klein</em> of <em>Groot</em>. Een kleine en een grote verpakking tellen apart.</li>
+      <li><b>Hoeveelheid</b> met <span class="knop">−</span> en <span class="knop">+</span>, de <b>eenheid</b> (stuks, pak, fles …) en de <b>inhoud</b> per stuk (bv. 1 l per fles).</li>
+    </ul>
+    <h3>Voorraadgegevens</h3>
+    <ul class="lijst">
+      <li>Per verpakking: <b>plaats</b>, <b>geopend</b> en <b>houdbaar tot</b>, met <b>THT</b> (ten minste houdbaar tot) of <b>TGT</b> (te gebruiken tot).</li>
+      <li><b>Geopend?</b> aanzetten: één verpakking gaat apart en telt als opgebruikt (ze telt niet mee voor je voorraad of het minimum). Is ze leeg, tik dan op <span class="knop">Op</span>.</li>
+      <li><span class="knop">+ Voeg verpakking toe</span>: een tweede verpakking met een andere datum of plaats (bv. één fles in de koelkast, vijf in de kelder).</li>
+    </ul>
+    <div class="beelden">
+      <figure><img src="handleiding/product.jpg" alt="Product melk bovenaan" loading="lazy"><figcaption>Naam, merk, verpakking, hoeveelheid.</figcaption></figure>
+      <figure><img src="handleiding/product-verpakkingen.jpg" alt="Twee verpakkingen melk: een geopende en een in de kelder" loading="lazy"><figcaption>Een geopende fles en vijf in de kelder.</figcaption></figure>
+    </div>
+  </section>
+
+  <section id="minimum">
+    <h2><span>5</span> Minimum: vanzelf op je boodschappenlijst</h2>
+    <ol class="stappen">
+      <li>Zet in een product <b>Minimum bewaken</b> aan.</li>
+      <li>Vul het <b>minimum</b> in (bv. 4 flessen) en het <b>aankoopaantal</b>: hoeveel er op je lijst komt als je eronder zakt.</li>
+      <li>Zakt je voorraad onder het minimum, dan staat het product vanzelf op je boodschappenlijst, bij de goedkoopste of je favoriete winkel. Is er weer genoeg, dan gaat het er vanzelf af.</li>
+    </ol>
+    <p><b>Alle merken samen</b>: heb je bv. tomatenblokjes van twee merken, zet dit dan aan. Alle producten met dezelfde naam tellen samen; bij <b>Wat telt mee</b> kies je alle groottes, alleen klein of alleen groot. Het tekort komt zonder merk op je lijst (met <em>elk merk</em> erbij).</p>
+    <p><b>Bijkopen in bulk</b>: koop je bv. een zak rijst van 5 kg die je thuis over potten verdeelt, zet dit dan aan. Onder het minimum komt dan 1 zak op je lijst, en niet het aantal potten.</p>
+    <div class="beelden">
+      <figure><img src="handleiding/product-minimum.jpg" alt="Minimum bewaken voor melk" loading="lazy"><figcaption>Minimum en aankoopaantal.</figcaption></figure>
+      <figure><img src="handleiding/product-alle-merken.jpg" alt="Minimum voor alle merken samen bij tomatenblokjes" loading="lazy"><figcaption>Alle merken samen: Cirio en Everyday tellen samen.</figcaption></figure>
+    </div>
+  </section>
+
+  <section id="prijzen">
+    <h2><span>6</span> Prijzen per winkel</h2>
+    <ol class="stappen">
+      <li>Open in een product de kaart <b>Prijs per winkel</b>.</li>
+      <li>Kies bij <b>Prijs per</b> de eenheid van het prijskaartje (per pak, per kg, per l …).</li>
+      <li>Vul per winkel de prijs in. Een winkel toevoegen doe je met <b>Winkel erbij</b>; weghalen met het kruisje.</li>
+    </ol>
+    <p>De goedkoopste winkel krijgt het label <em>goedkoopst</em>. Tik op het sterretje om een <b>favoriete winkel</b> te kiezen: dan komt het product altijd op de lijst van die winkel. Onderaan zie je bij welke winkel het op je lijst komt, en voor hoeveel.</p>
+    <div class="beelden">
+      <figure><img src="handleiding/product-prijzen.jpg" alt="Prijzen bij Colruyt en Delhaize" loading="lazy"><figcaption>Colruyt is het goedkoopst.</figcaption></figure>
+    </div>
+  </section>
+
+  <section id="meer">
+    <h2><span>7</span> Voedingswaarden, tags en acties</h2>
+    <ul class="lijst">
+      <li><b>Voedingswaarden per 100 g</b>: tik op <span class="knop">+ Voedingswaarden invullen</span>. Ingevuld klap je ze open of dicht.</li>
+      <li><b>Verdere gegevens</b>: een notitie, <b>tags</b> (bv. ontbijt, glutenvrij; met <em>Eigen tag + Enter</em> maak je er een) en de aankoopdatum.</li>
+      <li>Onderaan de <b>acties</b>: <em>Op boodschappenlijst</em>, <em>Naar catalogus</em> (als sjabloon bewaren), <em>Weggooien</em> (telt als verspild) en <em>Verwijder product</em>.</li>
+    </ul>
+    <div class="beelden">
+      <figure><img src="handleiding/product-voeding.jpg" alt="Voedingswaarden en verdere gegevens" loading="lazy"><figcaption>Voedingswaarden, notitie en tags.</figcaption></figure>
+      <figure><img src="handleiding/product-acties.jpg" alt="Acties onderaan een product" loading="lazy"><figcaption>De acties onderaan.</figcaption></figure>
+    </div>
+  </section>
+
+  <section id="boodschappen">
+    <h2><span>8</span> Boodschappen</h2>
+    <ul class="lijst">
+      <li>Bovenaan typ je zelf iets, bv. <kbd>2 l melk</kbd> of <kbd>brood</kbd>, en tik je op <span class="knop">+</span>.</li>
+      <li>Met de knoppen per winkel zie je alleen wat je in die winkel koopt. Bovenaan staat hoeveel je ongeveer betaalt.</li>
+      <li>Tik op het rondje om af te vinken. Tik op een naam om het product te openen.</li>
+      <li>Thuis: tik op <span class="knop">Afgevinkt in voorraad zetten</span>. Wat je kocht, komt bij je voorraad; vul daarna nog de houdbaarheid in bij het product.</li>
+    </ul>
+    <div class="beelden">
+      <figure><img src="handleiding/boodschappen.jpg" alt="Boodschappenlijst" loading="lazy"><figcaption>De lijst, per winkel te bekijken.</figcaption></figure>
+      <figure><img src="handleiding/boodschappen-afgevinkt.jpg" alt="Afgevinkte boodschappen in voorraad zetten" loading="lazy"><figcaption>Afgevinkt in voorraad zetten.</figcaption></figure>
+    </div>
+  </section>
+
+  <section id="catalogus">
+    <h2><span>9</span> Catalogus</h2>
+    <p>De catalogus bevat <b>sjablonen</b>: producten die je vaker koopt, per merk, grootte en inhoud, met hun prijzen. Ze maken het toevoegen sneller (zie <a href="#toevoegen">hoofdstuk 3</a>).</p>
+    <ul class="lijst">
+      <li>Tik op een sjabloon om het te <b>bewerken</b>, ook de naam. Hernoem je het, dan krijgt het product in je voorraad de nieuwe naam ook.</li>
+      <li><span class="knop">+ Voorraad</span> zet het sjabloon in je voorraad.</li>
+      <li>In een product voeg je het toe met <em>Naar catalogus</em>.</li>
+    </ul>
+    <div class="beelden">
+      <figure><img src="handleiding/catalogus.jpg" alt="Catalogus met sjablonen" loading="lazy"><figcaption>De catalogus.</figcaption></figure>
+      <figure><img src="handleiding/catalogus-sjabloon.jpg" alt="Een sjabloon bewerken" loading="lazy"><figcaption>Een sjabloon bewerken.</figcaption></figure>
+    </div>
+  </section>
+
+  <section id="recepten">
+    <h2><span>10</span> Recepten</h2>
+    <h3>Een recept toevoegen</h3>
+    <p>Tik op <span class="knop">+ Recept typen</span>. Je kunt het recept typen, of de tekst van een recept (van een website of uit een bericht) <b>plakken</b> en op <span class="knop">Tekst inlezen</span> tikken. Met <span class="knop">Pdf inlezen…</span> lees je een recept uit een pdf, ook als ingrediënten en bereiding in twee kolommen staan. Kijk het resultaat na en tik op <span class="knop">Bewaar recept</span>.</p>
+    <h3>Een recept gebruiken</h3>
+    <ul class="lijst">
+      <li>In de lijst zie je per recept hoeveel ingrediënten je in huis hebt (bv. 2/5).</li>
+      <li>In het recept staat bij elk ingrediënt een bolletje: groen is genoeg in huis, oranje te weinig, rood niet in je voorraad. Met <span class="knop">−</span> en <span class="knop">+</span> pas je het aantal personen aan.</li>
+      <li><b>Ontbrekende op boodschappenlijst</b>: je vinkt aan wat je wilt kopen.</li>
+      <li><b>Gekookt</b>: je ziet wat er van je voorraad gaat (bv. 400 g kipfilet, 1 pot openen) en bevestigt.</li>
+      <li><b>Scherm aan</b> houdt het scherm wakker tijdens het koken.</li>
+    </ul>
+    <div class="beelden">
+      <figure><img src="handleiding/recepten.jpg" alt="Lijst met recepten" loading="lazy"><figcaption>Recepten, met wat in huis is.</figcaption></figure>
+      <figure><img src="handleiding/recept.jpg" alt="Recept Kip curry met rijst" loading="lazy"><figcaption>Ingrediënten met bolletjes.</figcaption></figure>
+      <figure><img src="handleiding/recept-acties.jpg" alt="Bereiding en acties van een recept" loading="lazy"><figcaption>Bereiding en acties.</figcaption></figure>
+      <figure><img src="handleiding/recept-ontbrekende.jpg" alt="Ontbrekende ingrediënten kiezen" loading="lazy"><figcaption>Kies wat je wilt kopen.</figcaption></figure>
+      <figure><img src="handleiding/recept-gekookt.jpg" alt="Gekookt: wat gaat van de voorraad" loading="lazy"><figcaption>Gekookt: wat van je voorraad gaat.</figcaption></figure>
+      <figure><img src="handleiding/recept-nieuw.jpg" alt="Een nieuw recept typen of plakken" loading="lazy"><figcaption>Nieuw recept: typen of plakken.</figcaption></figure>
+    </div>
+  </section>
+
+  <section id="planner">
+    <h2><span>11</span> Planner</h2>
+    <ol class="stappen">
+      <li>Je ziet de week van maandag tot zondag; met <span class="knop">‹</span> en <span class="knop">›</span> ga je naar een andere week.</li>
+      <li>Tik bij een dag op <span class="knop">+ Plannen</span>, kies de maaltijd en een recept (met het aantal personen), of kies <em>Zelf typen</em> (bv. restjes, uit eten).</li>
+      <li>Tik op een geplande maaltijd om het recept te bekijken, ze als <b>gekookt</b> aan te duiden, te verplaatsen of te verwijderen.</li>
+      <li>Onderaan zet <b>Boodschappen voor … maaltijden</b> alles wat je deze week nog nodig hebt in één keer op je lijst.</li>
+    </ol>
+    <div class="beelden">
+      <figure><img src="handleiding/planner.jpg" alt="Planner van deze week" loading="lazy"><figcaption>De week.</figcaption></figure>
+      <figure><img src="handleiding/planner-plannen.jpg" alt="Maaltijd plannen" loading="lazy"><figcaption>Een maaltijd plannen.</figcaption></figure>
+      <figure><img src="handleiding/planner-boodschappen.jpg" alt="Boodschappen voor de maaltijden van deze week" loading="lazy"><figcaption>Boodschappen voor de week.</figcaption></figure>
+      <figure class="breed"><img src="handleiding/laptop-planner.jpg" alt="Planner op de laptop" loading="lazy"><figcaption>Op de laptop staat de hele week naast elkaar.</figcaption></figure>
+    </div>
+  </section>
+
+  <section id="sync">
+    <h2><span>12</span> Synchroniseren tussen toestellen</h2>
+    <p>Houd je gegevens gelijk op je gsm, tablet en laptop. Alles wordt op je toestel versleuteld met een geheime code; je eigen server kan je gegevens niet lezen.</p>
+    <ol class="stappen">
+      <li>Op je eerste toestel: tandwiel → Synchroniseren → <span class="knop">Nieuwe code maken</span>. Met <span class="knop">Code tonen</span> zie je de code en de QR-code.</li>
+      <li>Op het andere toestel: tandwiel → Synchroniseren → <span class="knop">Code invoeren</span>. Typ de code, of tik op <span class="knop">Foto van QR-code…</span> en neem een foto van de QR-code op je eerste toestel.</li>
+      <li>Kies <b>Vervangen</b> (de gegevens van je andere toestellen nemen) of <b>Samenvoegen</b> (alles van beide kanten houden).</li>
+    </ol>
+    <p>Daarna gaan wijzigingen vanzelf over. Het groene bolletje bij het tandwiel betekent dat synchroniseren aan staat; oranje betekent dat er iets misliep (bv. geen internet).</p>
+    <p class="let"><b>Houd de code geheim</b> en bewaar ze op een veilige plek: met de code haal je alles terug op een nieuw toestel.</p>
+    <div class="beelden">
+      <figure><img src="handleiding/synchroniseren.jpg" alt="Synchroniseren met QR-code en code" loading="lazy"><figcaption>De code en de QR-code.</figcaption></figure>
+      <figure><img src="handleiding/synchroniseren-koppelen.jpg" alt="Een code invoeren op een ander toestel" loading="lazy"><figcaption>Koppelen op een ander toestel.</figcaption></figure>
+    </div>
+  </section>
+
+  <section id="backup">
+    <h2><span>13</span> Back-up en herstelpunten</h2>
+    <ul class="lijst">
+      <li><span class="knop">Back-up downloaden</span> maakt een bestand met al je gegevens (in Downloads). Met <span class="knop">Back-up terugzetten</span> lees je het weer in; je ziet eerst wat erin zit. Ook een back-up van de vorige versie van de app werkt.</li>
+      <li><b>Elke dag</b>: bij je eerste wijziging van de dag zet de app vanzelf een back-up in Downloads.</li>
+      <li><b>Herstelpunten</b>: de app onthoudt de laatste 7 dagen hoe alles stond. Tik op <span class="knop">Terugzetten</span> bij een dag als er iets misliep.</li>
+      <li><b>Bewaren in een bestand</b> (laptop, Chrome of Edge): elke wijziging wordt ook in een bestand naar keuze bewaard, bv. in een map van OneDrive of Google Drive.</li>
+    </ul>
+    <div class="beelden">
+      <figure><img src="handleiding/backup.jpg" alt="Back-up en herstelpunten bij Instellingen" loading="lazy"><figcaption>Back-up bij Instellingen.</figcaption></figure>
+    </div>
+  </section>
+
+  <section id="meldingen">
+    <h2><span>14</span> Meldingen en dit toestel</h2>
+    <ul class="lijst">
+      <li><b>Op te gebruiken</b>: het venster bij het openen van de app aan of uit. <span class="knop">Venster nu tonen</span> toont het meteen.</li>
+      <li><b>Melding op dit toestel</b>: ook als de app dicht is, kijkt je toestel ongeveer twee keer per dag na wat op moet (hoogstens één melding per dag). Dat lukt in de Android-app, en in Chrome of Edge met de app geïnstalleerd.</li>
+      <li><b>Scherm aan</b>: het scherm aan laten bij een recept, altijd of nooit.</li>
+      <li><b>Weergave</b>: automatisch, licht of donker.</li>
+    </ul>
+    <div class="beelden">
+      <figure><img src="handleiding/meldingen.jpg" alt="Meldingen en Dit toestel bij Instellingen" loading="lazy"><figcaption>Meldingen en scherm.</figcaption></figure>
+    </div>
+  </section>
+
+  <section id="lijsten">
+    <h2><span>15</span> Je eigen winkels, plaatsen en meer</h2>
+    <p>Onderaan bij Instellingen pas je je eigen lijsten aan: <b>winkels</b>, <b>plaatsen in huis</b>, <b>productcategorieën</b>, <b>eenheden</b>, <b>maaltijden in de planner</b>, <b>soorten recepten</b> en <b>tags</b>. Tik op een lijst om ze open te klappen. Met <span class="knop">↑</span> zet je iets hoger, met het kruisje haal je het weg, en onderaan voeg je iets toe.</p>
+    <p>Producten met een plaats, categorie of eenheid die je weghaalt, houden die gewoon.</p>
+    <div class="beelden">
+      <figure><img src="handleiding/instellingen.jpg" alt="Instellingen bovenaan" loading="lazy"><figcaption>Instellingen.</figcaption></figure>
+      <figure><img src="handleiding/instellingen-lijsten.jpg" alt="De lijst met winkels aanpassen" loading="lazy"><figcaption>Je winkels aanpassen.</figcaption></figure>
+    </div>
+  </section>
+
+  <section id="installeren">
+    <h2><span>16</span> Installeren en je gegevens</h2>
+    <ul class="lijst">
+      <li><b>Android (Chrome)</b>: open de app → menu ⋮ → <em>App installeren</em>. Of gebruik de Android-app (apk).</li>
+      <li><b>iPhone (Safari)</b>: deelknop → <em>Zet op beginscherm</em>. Gebruik de app vanaf het beginscherm: Safari wist de gegevens van een website die je een week niet opende.</li>
+      <li><b>Laptop (Chrome of Edge)</b>: het installeer-icoon in de adresbalk, of tandwiel → Dit toestel → <span class="knop">App installeren</span>.</li>
+    </ul>
+    <p>Je gegevens staan op je toestel zelf; de app werkt ook zonder internet. Verwijder je de app of wis je de websitegegevens, dan zijn ze op dat toestel weg: maak dus back-ups of zet synchroniseren aan.</p>
+    <p class="tip"><b>Vorige versie.</b> Bij de eerste start nam de app je gegevens van de vorige versie over. Opnieuw nodig? Tandwiel → Gegevens → <em>Gegevens van de vorige versie overnemen</em>.</p>
+    <a class="naarboven" href="#">↑ Naar boven</a>
+  </section>
+</main>
+</body>
+</html>

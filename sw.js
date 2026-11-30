@@ -1,7 +1,7 @@
 // Service worker: laat de app installeren en offline werken.
 // Verhoog VERSIE bij elke nieuwe uitgave, zodat toestellen de nieuwe bestanden ophalen.
 // Verhoog ook APP_VERSIE in index.html naar hetzelfde nummer (test/versie.test.cjs controleert dat).
-const VERSIE = 'voorraad-v101';
+const VERSIE = 'voorraad-v102';
 const BESTANDEN = [
   './', 'index.html', 'manifest.webmanifest', 'sync-adres.js',
   'icoon.svg', 'icoon.png', 'icoon-192.png', 'icoon-512.png', 'icoon-maskable-512.png',
@@ -12,6 +12,9 @@ const LOS = [
   'vendor/standard_fonts/LiberationSans-Regular.ttf', 'vendor/standard_fonts/LiberationSans-Bold.ttf',
   'vendor/wasm/jbig2.wasm', 'vendor/wasm/openjpeg.wasm', 'vendor/wasm/qcms_bg.wasm',
   'vendor/wasm/jbig2_nowasm_fallback.js', 'vendor/wasm/openjpeg_nowasm_fallback.js',
+  // de handleiding en haar afbeeldingen (ook zonder internet te lezen)
+  'handleiding.html',
+  ...['backup', 'boodschappen-afgevinkt', 'boodschappen', 'catalogus-sjabloon', 'catalogus', 'instellingen-lijsten', 'instellingen', 'laptop-planner', 'laptop', 'meldingen', 'op-te-gebruiken', 'planner-boodschappen', 'planner-plannen', 'planner', 'product-acties', 'product-alle-merken', 'product-minimum', 'product-nieuw', 'product-prijzen', 'product-uit-catalogus', 'product-verpakkingen', 'product-voeding', 'product', 'recept-acties', 'recept-gekookt', 'recept-nieuw', 'recept-ontbrekende', 'recept', 'recepten', 'synchroniseren-koppelen', 'synchroniseren', 'voorraad', 'zoeken'].map((n) => `handleiding/${n}.jpg`),
 ];
 
 self.addEventListener('install', (e) => {

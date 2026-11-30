@@ -1,0 +1,664 @@
+{
+ "producten": [
+  {
+   "inhoud": 1,
+   "inhoudEenheid": "kg",
+   "minimumAan": false,
+   "minimum": 1,
+   "aankoop": 1,
+   "groot": false,
+   "grootNaam": "",
+   "grootVult": 1,
+   "prijzen": {
+    "Colruyt": 1.59,
+    "Delhaize": 1.89
+   },
+   "favoriet": "",
+   "voeding": {
+    "kcal": 338,
+    "kj": 1430,
+    "vet": 2,
+    "verzadigd": 0.1,
+    "koolhydraten": 64,
+    "suikers": 3.5,
+    "eiwit": 12,
+    "zout": 0.03
+   },
+   "tags": [
+    "snel klaar"
+   ],
+   "notitie": "",
+   "aankoopdatum": "2026-11-24",
+   "id": "uegvdc68",
+   "naam": "Fusilli",
+   "merk": "Boni",
+   "categorie": "Pasta, rijst & granen",
+   "eenheid": "pak",
+   "prijsPer": "pak",
+   "verpakkingen": [
+    {
+     "id": "y02haqna",
+     "plaats": "Witte kast",
+     "aantal": 1,
+     "datum": "2028-01-14",
+     "type": "THT",
+     "geopend": false
+    }
+   ]
+  },
+  {
+   "inhoud": 1,
+   "inhoudEenheid": "l",
+   "minimumAan": true,
+   "minimum": 4,
+   "aankoop": 6,
+   "groot": false,
+   "grootNaam": "",
+   "grootVult": 1,
+   "prijzen": {
+    "Colruyt": 0.98,
+    "Delhaize": 1.09,
+    "Aldi": 0.95
+   },
+   "favoriet": "Colruyt",
+   "voeding": {
+    "kcal": 46,
+    "kj": 194,
+    "vet": 1.5,
+    "verzadigd": 1,
+    "koolhydraten": 4.7,
+    "suikers": 4.7,
+    "eiwit": 3.4,
+    "zout": 0.1
+   },
+   "tags": [
+    "ontbijt",
+    "kinderen"
+   ],
+   "notitie": "Altijd een fles in de kelder",
+   "aankoopdatum": "2026-11-27",
+   "id": "for2btxr",
+   "naam": "Melk halfvol",
+   "merk": "Everyday",
+   "categorie": "Zuivel & eieren",
+   "eenheid": "fles",
+   "prijsPer": "fles",
+   "verpakkingen": [
+    {
+     "id": "a2txmhfk",
+     "plaats": "Koelkast",
+     "aantal": 1,
+     "datum": "2026-12-02",
+     "type": "TGT",
+     "geopend": true
+    },
+    {
+     "id": "rqdbyw2x",
+     "plaats": "Kelder",
+     "aantal": 5,
+     "datum": "2027-01-09",
+     "type": "THT",
+     "geopend": false
+    }
+   ]
+  },
+  {
+   "inhoud": 1.2,
+   "inhoudEenheid": "kg",
+   "minimumAan": true,
+   "minimum": 2,
+   "aankoop": 1,
+   "groot": true,
+   "grootNaam": "zak à 5 kg",
+   "grootVult": 4,
+   "prijzen": {
+    "Aldi": 1.5,
+    "Lidl": 1.46
+   },
+   "favoriet": "",
+   "voeding": null,
+   "tags": [],
+   "notitie": "Thuis verdeeld over potten",
+   "aankoopdatum": "",
+   "id": "ol1ihuit",
+   "naam": "Rijst basmati",
+   "merk": "",
+   "categorie": "Pasta, rijst & granen",
+   "eenheid": "pot",
+   "prijsPer": "kg",
+   "verpakkingen": [
+    {
+     "id": "0p1p5esg",
+     "plaats": "Voorraadkast",
+     "aantal": 2,
+     "datum": "2026-12-09",
+     "type": "THT",
+     "geopend": false
+    }
+   ]
+  },
+  {
+   "inhoud": "",
+   "inhoudEenheid": "g",
+   "minimumAan": false,
+   "minimum": 1,
+   "aankoop": 1,
+   "groot": false,
+   "grootNaam": "",
+   "grootVult": 1,
+   "prijzen": {
+    "Delhaize": 13.9
+   },
+   "favoriet": "",
+   "voeding": null,
+   "tags": [],
+   "notitie": "",
+   "aankoopdatum": "2026-11-26",
+   "id": "dilknc58",
+   "naam": "Kipfilet",
+   "merk": "Delhaize",
+   "categorie": "Vlees & vis",
+   "eenheid": "g",
+   "prijsPer": "kg",
+   "verpakkingen": [
+    {
+     "id": "5zrzqjql",
+     "plaats": "Koelkast",
+     "aantal": 400,
+     "datum": "2026-11-29",
+     "type": "TGT",
+     "geopend": false
+    }
+   ]
+  },
+  {
+   "inhoud": 400,
+   "inhoudEenheid": "g",
+   "minimumAan": true,
+   "minimum": 5,
+   "aankoop": 4,
+   "groot": false,
+   "grootNaam": "",
+   "grootVult": 1,
+   "prijzen": {
+    "Colruyt": 0.89,
+    "Lidl": 0.79
+   },
+   "favoriet": "",
+   "voeding": null,
+   "tags": [],
+   "notitie": "",
+   "aankoopdatum": "",
+   "id": "4cro3jaf",
+   "naam": "Tomatenblokjes",
+   "merk": "Cirio",
+   "grootte": "klein",
+   "categorie": "Conserven",
+   "eenheid": "blik",
+   "prijsPer": "blik",
+   "verpakkingen": [
+    {
+     "id": "ligcot7i",
+     "plaats": "Kelder",
+     "aantal": 3,
+     "datum": "2028-08-11",
+     "type": "THT",
+     "geopend": false
+    }
+   ],
+   "minimumAlleMerken": true,
+   "minimumTelt": "alle"
+  },
+  {
+   "inhoud": 800,
+   "inhoudEenheid": "g",
+   "minimumAan": false,
+   "minimum": 1,
+   "aankoop": 1,
+   "groot": false,
+   "grootNaam": "",
+   "grootVult": 1,
+   "prijzen": {
+    "Colruyt": 1.29,
+    "Aldi": 1.19
+   },
+   "favoriet": "",
+   "voeding": null,
+   "tags": [],
+   "notitie": "",
+   "aankoopdatum": "",
+   "id": "talicjb6",
+   "naam": "Tomatenblokjes",
+   "merk": "Everyday",
+   "grootte": "groot",
+   "categorie": "Conserven",
+   "eenheid": "blik",
+   "prijsPer": "blik",
+   "verpakkingen": [
+    {
+     "id": "h61rb77c",
+     "plaats": "Kelder",
+     "aantal": 1,
+     "datum": "2028-05-23",
+     "type": "THT",
+     "geopend": false
+    }
+   ]
+  },
+  {
+   "inhoud": 500,
+   "inhoudEenheid": "g",
+   "minimumAan": false,
+   "minimum": 1,
+   "aankoop": 1,
+   "groot": false,
+   "grootNaam": "",
+   "grootVult": 1,
+   "prijzen": {
+    "Delhaize": 1.69
+   },
+   "favoriet": "",
+   "voeding": null,
+   "tags": [
+    "ontbijt"
+   ],
+   "notitie": "",
+   "aankoopdatum": "",
+   "id": "rpqapk62",
+   "naam": "Yoghurt natuur",
+   "merk": "Danone",
+   "categorie": "Zuivel & eieren",
+   "eenheid": "pot",
+   "prijsPer": "pot",
+   "verpakkingen": [
+    {
+     "id": "tsytq2jt",
+     "plaats": "Koelkast",
+     "aantal": 1,
+     "datum": "2026-12-01",
+     "type": "TGT",
+     "geopend": false
+    }
+   ]
+  }
+ ],
+ "catalogus": [
+  {
+   "inhoud": 500,
+   "inhoudEenheid": "g",
+   "minimumAan": false,
+   "minimum": 1,
+   "aankoop": 1,
+   "groot": false,
+   "grootNaam": "",
+   "grootVult": 1,
+   "prijzen": {
+    "Colruyt": 4.18,
+    "Aldi": 3.38
+   },
+   "favoriet": "",
+   "voeding": {
+    "kcal": 375,
+    "kj": 1580,
+    "vet": 8,
+    "verzadigd": 1.5,
+    "koolhydraten": 60,
+    "suikers": 1,
+    "eiwit": 13,
+    "zout": 0.01
+   },
+   "tags": [
+    "ontbijt"
+   ],
+   "notitie": "",
+   "aankoopdatum": "",
+   "id": "k9ko5v09",
+   "naam": "Havermout",
+   "merk": "Quaker",
+   "categorie": "Bakken & ontbijt",
+   "eenheid": "pak",
+   "prijsPer": "kg"
+  },
+  {
+   "inhoud": 1,
+   "inhoudEenheid": "kg",
+   "minimumAan": false,
+   "minimum": 1,
+   "aankoop": 1,
+   "groot": false,
+   "grootNaam": "",
+   "grootVult": 1,
+   "prijzen": {
+    "Colruyt": 1.59,
+    "Delhaize": 1.89
+   },
+   "favoriet": "",
+   "voeding": null,
+   "tags": [],
+   "notitie": "",
+   "aankoopdatum": "",
+   "id": "x6caqsy2",
+   "naam": "Fusilli",
+   "merk": "Boni",
+   "categorie": "Pasta, rijst & granen",
+   "eenheid": "pak",
+   "prijsPer": "pak"
+  },
+  {
+   "inhoud": 500,
+   "inhoudEenheid": "ml",
+   "minimumAan": true,
+   "minimum": 1,
+   "aankoop": 1,
+   "groot": false,
+   "grootNaam": "",
+   "grootVult": 1,
+   "prijzen": {
+    "Delhaize": 2.79,
+    "Carrefour": 2.59
+   },
+   "favoriet": "",
+   "voeding": null,
+   "tags": [],
+   "notitie": "",
+   "aankoopdatum": "",
+   "id": "qp7bmjpn",
+   "naam": "Afwasmiddel",
+   "merk": "Dreft",
+   "categorie": "Huishouden",
+   "eenheid": "fles",
+   "prijsPer": "fles"
+  }
+ ],
+ "boodschappen": [
+  {
+   "id": "vb1",
+   "productId": null,
+   "naam": "Brood",
+   "aantal": 1,
+   "eenheid": "stuks",
+   "winkel": "",
+   "af": false,
+   "auto": false
+  },
+  {
+   "id": "vb2",
+   "productId": null,
+   "naam": "Bananen",
+   "aantal": 6,
+   "eenheid": "stuks",
+   "winkel": "",
+   "af": false,
+   "auto": false
+  }
+ ],
+ "weggegooid": [],
+ "instellingen": {
+  "winkels": [
+   "Colruyt",
+   "Delhaize",
+   "Aldi",
+   "Lidl",
+   "Albert Heijn",
+   "Carrefour"
+  ],
+  "plaatsen": [
+   "Voorraadkast",
+   "Witte kast",
+   "Koelkast",
+   "Diepvries",
+   "Kelder"
+  ],
+  "categorieen": [
+   "Zonder categorie",
+   "Pasta, rijst & granen",
+   "Zuivel & eieren",
+   "Vlees & vis",
+   "Groenten & fruit",
+   "Conserven",
+   "Bakken & ontbijt",
+   "Dranken",
+   "Huishouden"
+  ],
+  "eenheden": [
+   "stuks",
+   "pak",
+   "zak",
+   "fles",
+   "blik",
+   "pot",
+   "doos",
+   "bokaal",
+   "kg",
+   "g",
+   "l",
+   "ml"
+  ],
+  "maaltijden": [
+   "Ontbijt",
+   "Lunch",
+   "Avondeten",
+   "Tussendoortje"
+  ],
+  "soorten": [
+   "Hoofdgerecht",
+   "Ontbijt",
+   "Lunch",
+   "Soep",
+   "Bijgerecht",
+   "Dessert",
+   "Snack"
+  ],
+  "tags": [
+   "ontbijt",
+   "glutenvrij",
+   "kinderen",
+   "bio",
+   "snel klaar"
+  ],
+  "opgebruikenVenster": true
+ },
+ "recepten": [
+  {
+   "id": "lrupjblm",
+   "titel": "Pasta met tomatensaus en gehakt",
+   "soort": "Hoofdgerecht",
+   "personen": 4,
+   "bereidingstijd": "30 min",
+   "favoriet": true,
+   "ingredienten": [
+    {
+     "hoeveelheid": 500,
+     "eenheid": "g",
+     "naam": "fusilli"
+    },
+    {
+     "hoeveelheid": 2,
+     "eenheid": "blik",
+     "naam": "tomatenblokjes"
+    },
+    {
+     "hoeveelheid": 300,
+     "eenheid": "g",
+     "naam": "gehakt"
+    },
+    {
+     "hoeveelheid": 1,
+     "eenheid": "stuks",
+     "naam": "ui"
+    },
+    {
+     "hoeveelheid": 2,
+     "eenheid": "teen",
+     "naam": "look"
+    },
+    {
+     "hoeveelheid": null,
+     "eenheid": "",
+     "naam": "zout"
+    }
+   ],
+   "stappen": "Kook de pasta beetgaar.\nStoof de ui en de look aan en bak het gehakt rul.\nVoeg de tomatenblokjes toe en laat 15 minuten zachtjes koken.\nMeng met de pasta en kruid af met zout en peper."
+  },
+  {
+   "id": "vd6b2kuc",
+   "titel": "Kip curry met rijst",
+   "soort": "Hoofdgerecht",
+   "personen": 4,
+   "bereidingstijd": "35 min",
+   "favoriet": false,
+   "ingredienten": [
+    {
+     "hoeveelheid": 400,
+     "eenheid": "g",
+     "naam": "kipfilet"
+    },
+    {
+     "hoeveelheid": 300,
+     "eenheid": "g",
+     "naam": "rijst basmati"
+    },
+    {
+     "hoeveelheid": 400,
+     "eenheid": "ml",
+     "naam": "kokosmelk"
+    },
+    {
+     "hoeveelheid": 2,
+     "eenheid": "stuks",
+     "naam": "paprika"
+    },
+    {
+     "hoeveelheid": 1,
+     "eenheid": "el",
+     "naam": "currypoeder"
+    }
+   ],
+   "stappen": "Kook de rijst volgens de verpakking.\nSnij de kip in blokjes en bak ze goudbruin.\nVoeg de paprika en de currypoeder toe en bak 2 minuten mee.\nGiet de kokosmelk erbij en laat 10 minuten sudderen."
+  },
+  {
+   "id": "zpl5tael",
+   "titel": "Overnight oats",
+   "soort": "Ontbijt",
+   "personen": 1,
+   "bereidingstijd": "5 min",
+   "favoriet": true,
+   "ingredienten": [
+    {
+     "hoeveelheid": 50,
+     "eenheid": "g",
+     "naam": "havermout"
+    },
+    {
+     "hoeveelheid": 150,
+     "eenheid": "ml",
+     "naam": "melk"
+    },
+    {
+     "hoeveelheid": 100,
+     "eenheid": "g",
+     "naam": "yoghurt"
+    }
+   ],
+   "stappen": "Meng de havermout met de melk en de yoghurt in een pot.\nZet een nacht in de koelkast.\nWerk af met fruit."
+  },
+  {
+   "id": "ijek7yzf",
+   "titel": "Pannenkoeken",
+   "soort": "Dessert",
+   "personen": 4,
+   "bereidingstijd": "40 min",
+   "favoriet": false,
+   "ingredienten": [
+    {
+     "hoeveelheid": 250,
+     "eenheid": "g",
+     "naam": "bloem"
+    },
+    {
+     "hoeveelheid": 500,
+     "eenheid": "ml",
+     "naam": "melk"
+    },
+    {
+     "hoeveelheid": 3,
+     "eenheid": "stuks",
+     "naam": "eieren"
+    },
+    {
+     "hoeveelheid": null,
+     "eenheid": "",
+     "naam": "zout"
+    }
+   ],
+   "stappen": "Klop de bloem met de eieren en een snuifje zout.\nVoeg al roerend de melk toe tot een glad beslag.\nLaat 30 minuten rusten en bak dunne pannenkoeken."
+  }
+ ],
+ "planning": [
+  {
+   "id": "ctid8szn",
+   "datum": "2026-11-30",
+   "maaltijd": "Avondeten",
+   "recept_id": "lrupjblm",
+   "personen": 4,
+   "tekst": "",
+   "klaar": false
+  },
+  {
+   "id": "vb2xkyuo",
+   "datum": "2026-12-01",
+   "maaltijd": "Ontbijt",
+   "recept_id": "zpl5tael",
+   "personen": 1,
+   "tekst": "",
+   "klaar": false
+  },
+  {
+   "id": "bf7zus33",
+   "datum": "2026-12-02",
+   "maaltijd": "Avondeten",
+   "recept_id": "vd6b2kuc",
+   "personen": 4,
+   "tekst": "",
+   "klaar": false
+  },
+  {
+   "id": "z04azv84",
+   "datum": "2026-12-03",
+   "maaltijd": "Avondeten",
+   "recept_id": null,
+   "personen": null,
+   "tekst": "Restjes",
+   "klaar": false
+  },
+  {
+   "id": "o977d5e9",
+   "datum": "2026-12-04",
+   "maaltijd": "Avondeten",
+   "recept_id": null,
+   "personen": null,
+   "tekst": "Uit eten",
+   "klaar": false
+  },
+  {
+   "id": "zdfygz8y",
+   "datum": "2026-12-05",
+   "maaltijd": "Ontbijt",
+   "recept_id": "zpl5tael",
+   "personen": 2,
+   "tekst": "",
+   "klaar": false
+  },
+  {
+   "id": "cpmcul2x",
+   "datum": "2026-12-06",
+   "maaltijd": "Avondeten",
+   "recept_id": "ijek7yzf",
+   "personen": 4,
+   "tekst": "",
+   "klaar": false
+  }
+ ],
+ "gestart": false,
+ "aangemaakt": "2026-11-30"
+}
