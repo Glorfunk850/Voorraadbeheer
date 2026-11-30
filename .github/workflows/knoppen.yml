@@ -17,6 +17,8 @@ jobs:
           node-version: 20
       - name: Versienummer gelijk in sw.js en index.html
         run: node test/versie.test.cjs
+      - name: Handleiding - afbeeldingen, offline en links
+        run: node test/handleiding.test.cjs
       - name: Playwright installeren
         run: |
           npm install --no-save --no-package-lock playwright@1.49.1

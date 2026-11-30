@@ -43,7 +43,7 @@ dependencies {
 // de webapp (index.html, sw.js, vendor …) in de apk stoppen
 tasks.register('webappKopieren', Copy) {
     from('../..') {
-        include '*.html', '*.js', '*.png', '*.svg', '*.webmanifest', 'vendor/**'
+        include '*.html', '*.js', '*.png', '*.svg', '*.webmanifest', 'vendor/**', 'handleiding/**'
     }
     into "$buildDir/webapp/www"
 }
