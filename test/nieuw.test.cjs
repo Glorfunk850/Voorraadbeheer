@@ -189,6 +189,22 @@ async function main() {
   await A.setViewportSize({ width: 412, height: 860 }); await A.waitForTimeout(300);
   controle(!(await A.evaluate(() => document.getElementById('scherm').classList.contains('laptop'))), 'smal scherm: gsm-indeling');
 
+  // kleine en grote toestellen: kop en menu volledig in beeld, niets steekt uit, de pagina verschuift niet
+  for (const [b, h] of [[320, 568], [360, 740], [390, 664], [768, 1024], [1024, 768], [1920, 1080]]) {
+    await A.setViewportSize({ width: b, height: h }); await A.waitForTimeout(250);
+    await A.locator('.product').first().click(); await A.waitForTimeout(400);
+    const m = await A.evaluate(() => {
+      const kop = document.querySelector('#scherm > .kop').getBoundingClientRect();
+      const knoppen = [...document.querySelectorAll('#nav button')].map((x) => x.getBoundingClientRect());
+      const bewaar = document.getElementById('bewaar').getBoundingClientRect();
+      return { kop: kop.top >= 0, menu: knoppen.every((x) => x.top >= 0 && x.bottom <= innerHeight + 0.5), bewaar: bewaar.bottom <= innerHeight + 0.5,
+        breed: document.documentElement.scrollWidth - innerWidth, schuif: scrollY + document.getElementById('scherm').scrollTop + document.getElementById('scherm').scrollLeft };
+    });
+    controle(m.kop && m.menu && m.bewaar && m.breed <= 0 && !m.schuif, `${b}×${h}: kop, menu en Bewaar in beeld, niets steekt uit (${JSON.stringify(m)})`);
+    await A.click('#sluit'); await A.waitForTimeout(300);
+  }
+  await A.setViewportSize({ width: 412, height: 860 }); await A.waitForTimeout(250);
+
   // ---------- 4. back-up ----------
   await A.click('[data-tab="voorraad"]');
   await A.click('#instellingen-knop'); await A.waitForTimeout(300);
