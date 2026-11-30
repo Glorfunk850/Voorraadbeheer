@@ -38,5 +38,12 @@ controle(!inSw.length, `sw.js bewaart elke afbeelding voor offline gebruik (${in
 controle(/href="handleiding\.html"/.test(app), 'de app (Instellingen) linkt naar de handleiding');
 controle(/href="\.\/"/.test(html), 'de handleiding linkt terug naar de app');
 
+const pdf = path.join(ROOT, 'handleiding.pdf');
+controle(fs.existsSync(pdf) && fs.statSync(pdf).size > 500 * 1024 && fs.readFileSync(pdf).subarray(0, 5).toString() === '%PDF-', 'handleiding.pdf bestaat (maken: node scripts/handleiding-pdf.cjs)');
+const paginas = fs.existsSync(pdf) ? (fs.readFileSync(pdf, 'latin1').match(/\/Type\s*\/Page[^s]/g) || []).length : 0;
+controle(paginas >= 16, `de pdf heeft ${paginas} pagina's`);
+controle(/href="handleiding\.pdf"/.test(html) && /id="afdrukken"/.test(html), 'de handleiding heeft "Pdf downloaden" en "Afdrukken"');
+controle(/'handleiding\.pdf'/.test(sw), 'sw.js bewaart de pdf voor offline gebruik');
+
 if (fouten.length) { console.log(`\n${fouten.length} fout(en)`); process.exit(1); }
 console.log('\nAlles OK');

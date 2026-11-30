@@ -38,6 +38,9 @@ zonder internet. De afbeeldingen staan in de map `handleiding/` en zijn gemaakt 
 (`scripts/voorbeeldgegevens.json`). Verandert het uiterlijk van de app, maak ze dan opnieuw met
 `node scripts/handleiding-afbeeldingen.cjs` (vereist Playwright). Een nieuwe afbeelding zet je ook in de lijst in `sw.js`.
 
+Bovenaan de handleiding staan **Pdf downloaden** (`handleiding.pdf`, A4 met paginanummers) en **Afdrukken**.
+Maak de pdf opnieuw na een wijziging aan de handleiding of de afbeeldingen: `node scripts/handleiding-pdf.cjs`.
+
 ## Gegevens van de vorige versie
 
 De vorige versie van de app (tot versie 96) bewaarde haar gegevens in een andere vorm. Bij de **eerste start** van
