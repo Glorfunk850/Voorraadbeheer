@@ -2300,7 +2300,7 @@ function instellingenScherm() {
     el.innerHTML = `${laagKop('Instellingen', 'Voorraad')}
     <div class="rol">
       <div class="kaart">
-        <a class="actie" href="handleiding.html" style="text-decoration:none;color:inherit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3V4z"/><path d="M9 9h6M9 13h4"/></svg><span>Handleiding lezen<small>Hoe alles werkt, stap voor stap met afbeeldingen. Werkt ook zonder internet.</small></span></a>
+        <a class="actie" href="handleiding.html" style="text-decoration:none;color:inherit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3V4z"/><path d="M9 9h6M9 13h4"/></svg><span>Handleiding lezen<small>Hoe alles werkt, stap voor stap met afbeeldingen. Ook als pdf om af te drukken.</small></span></a>
       </div>
       <div class="kaart">
         <div class="kaartkop"><span>Synchroniseren tussen toestellen</span></div>
@@ -2585,7 +2585,7 @@ async function meldingZetten(aan) {
 $('#instellingen-knop').addEventListener('click', () => openLaag(instellingenScherm()));
 
 /* ================= opstarten ================= */
-const APP_VERSIE = 102;
+const APP_VERSIE = 103;
 const TABS = ['voorraad', 'boodschappen', 'catalogus', 'recepten', 'planner'];
 function hashVolgen() { const h = location.hash.slice(1); if (TABS.includes(h) && ui.tab !== h) { ui.tab = h; teken(); } if (h === 'instellingen' && !lagen.length) openLaag(instellingenScherm()); }
 window.addEventListener('hashchange', hashVolgen);
