@@ -320,6 +320,7 @@ button { cursor: pointer; }
       <div class="sluier" id="blad" hidden><div class="dialoog blad" role="dialog" aria-modal="true"><p id="blad-titel"></p><div class="keuzes" id="blad-keuzes"></div><div class="hulp" id="blad-noot" style="padding-block:0"></div><div class="knoppen"><button id="blad-nee">Annuleren</button><button class="ja" id="blad-ja">OK</button></div></div></div>
       <div class="toast" id="toast" hidden role="status"></div>
       <input type="file" id="pdf-invoer" accept="application/pdf,.pdf" hidden>
+      <input type="file" id="rk-invoer" accept=".zip,application/zip,application/x-zip-compressed,.html,text/html" hidden>
       <input type="file" id="foto-invoer" accept="image/*" capture="environment" hidden>
       <input type="file" id="backup-invoer" hidden>
 </div>
@@ -1564,6 +1565,7 @@ $('#weergave').addEventListener('click', async (e) => {
   else if (t.id === 'week-lijst') weekBoodschappen();
   else if (t.id === 'recept-typen') openLaag(receptBewerken(null));
   else if (t.id === 'recept-pdf') kiesPdf((uit) => openLaag(receptBewerken(null, uit)));
+  else if (t.id === 'recept-rk') kiesRecipeKeeper();
   else if (t.dataset.groep) { ui.dichteGroepen[t.dataset.groep] = !ui.dichteGroepen[t.dataset.groep]; tekenVoorraad(); }
   else if (t.dataset.winkel) { ui.winkelfilter = t.dataset.winkel; tekenBoodschappen(); }
   else if (t.dataset.vink) { const b = S.boodschappen.find((x) => x.id === t.dataset.vink); b.af = !b.af; bewaarAlles(); teken(); }
@@ -1793,7 +1795,7 @@ function tekenRecepten() {
   const chip = (sleutel, tekst, aan) => `<button class="chip ${aan ? 'aan' : ''}" data-rf="${esc(sleutel)}">${esc(tekst)}</button>`;
   zetWeergave('recepten', `
     <label class="zoek"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="receptzoek" type="search" placeholder="Zoek op recept of ingrediënt" value="${esc(f.zoek)}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search"></label>
-    <div class="knoprij" style="padding:0"><button class="mini primair" id="recept-typen">+ Recept typen</button><button class="mini" id="recept-pdf">Pdf inlezen…</button></div>`, `
+    <div class="knoprij" style="padding:0"><button class="mini primair" id="recept-typen">+ Recept typen</button><button class="mini" id="recept-pdf">Pdf inlezen…</button><button class="mini" id="recept-rk">Uit Recipe Keeper…</button></div>`, `
     <div class="chips">${chip('fav', '★ Favorieten', f.fav)}${chip('inHuis', 'Alles in huis', f.inHuis)}${soorten.map((s) => chip('soort:' + s, s, f.soort === s)).join('')}</div>
     <div class="kaart">${lijst.length ? lijst.map((r) => { const t = telling(r);
       return `<button class="product" data-recept="${r.id}"><span>${r.favoriet ? '<span style="color:var(--oranje)">★</span> ' : ''}${esc(r.titel)}</span>
@@ -2058,6 +2060,119 @@ function kiesPdf(klaar) {
     melding('Pdf lezen…');
     try { const tekst = await pdfNaarTekst(f); klaar({ recept: receptParser.receptOntleden(tekst), bron: f.name, tekst }); melding('Recept ingelezen: kijk het na en bewaar'); }
     catch (e) { melding(e.message || 'Inlezen mislukt'); }
+  };
+  inp.click();
+}
+
+/* ================= recepten importeren uit Recipe Keeper ================= */
+// De export van Recipe Keeper is een zip met recipes.html (en foto's). Alles wordt hier in de app gelezen;
+// het bestand gaat nergens naartoe. De foto's worden niet overgenomen.
+async function uitZip(buffer, zoekNaam) {
+  const dv = new DataView(buffer), bytes = new Uint8Array(buffer), dec = new TextDecoder('utf-8');
+  const VOL = 0xffffffff, groot = (o) => Number(dv.getBigUint64(o, true));
+  let eocd = -1;
+  for (let i = bytes.length - 22; i >= Math.max(0, bytes.length - 65557); i--) if (dv.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+  if (eocd < 0) throw new Error('Dit zip-bestand kan niet geopend worden');
+  let aantal = dv.getUint16(eocd + 10, true), p = dv.getUint32(eocd + 16, true);
+  if ((p === VOL || aantal === 0xffff) && eocd >= 20 && dv.getUint32(eocd - 20, true) === 0x07064b50) { // zip64
+    const z = groot(eocd - 12);
+    if (dv.getUint32(z, true) === 0x06064b50) { aantal = groot(z + 32); p = groot(z + 48); }
+  }
+  for (let n = 0; n < aantal && dv.getUint32(p, true) === 0x02014b50; n++) {
+    const methode = dv.getUint16(p + 10, true), ongecomp = dv.getUint32(p + 24, true);
+    let gecomp = dv.getUint32(p + 20, true), lokaal = dv.getUint32(p + 42, true);
+    const naamLen = dv.getUint16(p + 28, true), extraLen = dv.getUint16(p + 30, true), comLen = dv.getUint16(p + 32, true);
+    const naam = dec.decode(bytes.subarray(p + 46, p + 46 + naamLen));
+    for (let e = p + 46 + naamLen; e + 4 <= p + 46 + naamLen + extraLen;) { // zip64-extraveld met de echte groottes
+      const eid = dv.getUint16(e, true), len = dv.getUint16(e + 2, true);
+      if (eid === 0x0001) { let q = e + 4; if (ongecomp === VOL) q += 8; if (gecomp === VOL) { gecomp = groot(q); q += 8; } if (lokaal === VOL) lokaal = groot(q); }
+      e += 4 + len;
+    }
+    p += 46 + naamLen + extraLen + comLen;
+    if (naam.split('/').pop().toLowerCase() !== zoekNaam) continue;
+    const start = lokaal + 30 + dv.getUint16(lokaal + 26, true) + dv.getUint16(lokaal + 28, true);
+    const data = bytes.subarray(start, start + gecomp);
+    if (methode === 0) return dec.decode(data);
+    if (methode !== 8) throw new Error('Dit zip-bestand gebruikt een onbekende compressie');
+    if (typeof DecompressionStream === 'undefined') throw new Error('Dit toestel kan het zip-bestand niet openen. Pak het uit en kies recipes.html');
+    return dec.decode(await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
+  }
+  return null;
+}
+
+function recipeKeeperOmzetten(html) {
+  const doc = new DOMParser().parseFromString(html, 'text/html');
+  const tx = (el) => (el ? el.textContent.replace(/\s+/g, ' ').trim() : '');
+  const regels = (el) => (el ? [...el.querySelectorAll('p')].map(tx) : []);
+  const min = (iso) => { const m = /^P(?:\d+D)?T?(?:(\d+)H)?(?:(\d+)M)?/.exec(iso || ''); return m ? (+m[1] || 0) * 60 + (+m[2] || 0) : 0; };
+  const tijd = (m) => (m >= 60 ? `${Math.floor(m / 60)} u${m % 60 ? ' ' + (m % 60) + ' min' : ''}` : `${m} min`);
+  const kopVeld = (r, label) => { // "Categorieën: <span>…</span>"
+    for (const div of r.querySelectorAll('div')) {
+      const span = div.querySelector(':scope > span'); if (!span) continue;
+      const eigen = [...div.childNodes].filter((x) => x.nodeType === 3).map((x) => x.textContent).join('').trim().replace(/:$/, '');
+      if (norm(eigen) === norm(label)) return tx(span);
+    }
+    return '';
+  };
+  return [...doc.querySelectorAll('div.recipe-details')].map((r) => {
+    const titel = tx(r.querySelector('[itemprop="name"]'));
+    const voor = min(r.querySelector('[itemprop="prepTime"]')?.getAttribute('content'));
+    const koken = min(r.querySelector('[itemprop="cookTime"]')?.getAttribute('content'));
+    const opbrengst = tx(r.querySelector('[itemprop="recipeYield"]'));
+    const aantal = /(\d+)/.exec(opbrengst);
+    const ingredienten = [];
+    for (const regel of regels(r.querySelector('[itemprop="recipeIngredients"]'))) {
+      const t = regel.replace(/^[-–•*]\s*/, '').trim();
+      if (!t || (/:$/.test(t) && !/\d/.test(t))) continue; // leeg of tussenkopje zoals "Voor de saus:"
+      const i = receptParser.ingredientOntleden(t);
+      if (i.naam) ingredienten.push({ hoeveelheid: i.hoeveelheid, eenheid: i.eenheid === 'stuks' && !i.hoeveelheid ? '' : i.eenheid, naam: i.naam });
+    }
+    const stappen = regels(r.querySelector('[itemprop="recipeDirections"]')).map((s) => s.replace(/^(stap\s*)?\d+\s*[.):-]\s*/i, '').trim()).filter(Boolean);
+    const notities = regels(r.querySelector('[itemprop="recipeNotes"]')).filter(Boolean).join(' ');
+    if (notities) stappen.push('Tip: ' + notities);
+    const bron = r.querySelector('[itemprop="recipeSource"]');
+    const info = [
+      (bron?.querySelector('a')?.getAttribute('href') || tx(bron)) && 'Bron: ' + (bron.querySelector('a')?.getAttribute('href') || tx(bron)),
+      opbrengst && !/^\d+\s*(personen|persoon|pers\.?|porties?)?$/i.test(opbrengst) && 'Opbrengst: ' + opbrengst,
+      kopVeld(r, 'Categorieën') && 'Categorie: ' + kopVeld(r, 'Categorieën'),
+      kopVeld(r, 'Collecties') && 'Collectie: ' + kopVeld(r, 'Collecties'),
+    ].filter(Boolean);
+    const voeding = [...r.querySelectorAll('[itemprop^="recipeNut"]')].map((m) => tx(m.parentElement)).filter((t) => t.includes(':'));
+    if (voeding.length) info.push('Voeding per portie: ' + voeding.join(', '));
+    if (info.length) stappen.push('Info: ' + info.join(' · '));
+    return { id: id(), titel, soort: tx(r.querySelector('[itemprop="recipeCourse"]')), personen: aantal ? +aantal[1] : 4,
+      bereidingstijd: voor && koken ? tijd(voor + koken) : voor || koken ? tijd(voor || koken) : '',
+      favoriet: r.querySelector('[itemprop="recipeIsFavourite"]')?.getAttribute('content') === 'True', ingredienten, stappen: stappen.join('\n') };
+  }).filter((r) => r.titel);
+}
+
+function kiesRecipeKeeper() {
+  const inp = $('#rk-invoer');
+  inp.value = '';
+  inp.onchange = async () => {
+    const f = inp.files[0]; if (!f) return;
+    let lijst;
+    try {
+      melding('Export lezen…');
+      const html = /\.zip$/i.test(f.name) || /zip/.test(f.type) ? await uitZip(await f.arrayBuffer(), 'recipes.html') : await f.text();
+      if (html === null) throw new Error('Geen recipes.html in dit zip-bestand. Kies de export van Recipe Keeper');
+      lijst = recipeKeeperOmzetten(html);
+      if (!lijst.length) throw new Error('Geen recepten gevonden. Kies de export van Recipe Keeper');
+    } catch (e) { return melding(e.message || 'Inlezen mislukt'); }
+    const bestaat = (r) => S.recepten.some((x) => norm(x.titel) === norm(r.titel));
+    const dubbel = lijst.filter(bestaat).length;
+    if (!(await vraag(`${lijst.length} ${lijst.length === 1 ? 'recept' : 'recepten'} gevonden in ${f.name}. Toevoegen aan je recepten? `
+      + 'Foto\'s worden niet overgenomen; bron, categorie en voedingswaarden komen onderaan bij de bereiding.', 'Toevoegen'))) return;
+    let overgeslagen = 0;
+    if (dubbel && await vraag(`${dubbel} ${dubbel === 1 ? 'recept heeft' : 'recepten hebben'} dezelfde naam als een recept dat je al hebt. Die overslaan?`, 'Overslaan', false, 'Toch toevoegen')) {
+      lijst = lijst.filter((r) => !bestaat(r)); overgeslagen = dubbel;
+    }
+    for (const r of lijst) {
+      if (r.soort) { const al = S.instellingen.soorten.find((s) => norm(s) === norm(r.soort)); if (al) r.soort = al; else S.instellingen.soorten.push(r.soort); }
+      S.recepten.push(r);
+    }
+    bewaarAlles(); teken();
+    melding(`${lijst.length} ${lijst.length === 1 ? 'recept' : 'recepten'} toegevoegd${overgeslagen ? `, ${overgeslagen} overgeslagen` : ''}`);
   };
   inp.click();
 }
@@ -2585,7 +2700,7 @@ async function meldingZetten(aan) {
 $('#instellingen-knop').addEventListener('click', () => openLaag(instellingenScherm()));
 
 /* ================= opstarten ================= */
-const APP_VERSIE = 103;
+const APP_VERSIE = 104;
 const TABS = ['voorraad', 'boodschappen', 'catalogus', 'recepten', 'planner'];
 function hashVolgen() { const h = location.hash.slice(1); if (TABS.includes(h) && ui.tab !== h) { ui.tab = h; teken(); } if (h === 'instellingen' && !lagen.length) openLaag(instellingenScherm()); }
 window.addEventListener('hashchange', hashVolgen);
