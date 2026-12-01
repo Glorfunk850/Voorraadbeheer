@@ -1167,7 +1167,7 @@ function tekenCatalogus() {
     <label class="zoek"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="catzoek" type="search" placeholder="Zoeken in catalogus" value="${esc(ui.catZoek)}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search"></label>`, `
     <div class="kaart">${lijst.length ? lijst.map((c) => {
       const w = goedkoopste(c);
-      return `<div class="boodschap" style="grid-template-columns:minmax(0,1fr) auto"><button class="info" data-sjabloon="${c.id}"><span>${esc(c.naam)}${c.grootte ? ` <span class="grootte">${GROOTTE_TEKST[c.grootte]}</span>` : ''}${c.merk ? ` <span class="zacht">· ${esc(c.merk)}</span>` : ''}</span><small>${esc(c.categorie)}${c.inhoud ? ` · ${getal(c.inhoud)} ${esc(c.inhoudEenheid)}` : ''}${w ? ` · ${esc(w)} ${euro(num(c.prijzen[w]))}/${esc(c.prijsPer)}` : ''}</small></button>
+      return `<div class="boodschap" style="grid-template-columns:minmax(0,1fr) auto"><button class="info" data-sjabloon="${c.id}"><span>${esc(c.naam)}${c.grootte ? ` <span class="grootte">${GROOTTE_TEKST[c.grootte]}</span>` : ''}${c.merk ? ` <span class="zacht">· ${esc(c.merk)}</span>` : ''}</span><small>${esc(c.categorie)}${c.inhoud ? ` · ${getal(c.inhoud)} ${esc(c.inhoudEenheid)}${c.uitlekgewicht ? ' uitgelekt' : ''}` : ''}${w ? ` · ${esc(w)} ${euro(num(c.prijzen[w]))}/${esc(c.prijsPer)}` : ''}</small></button>
         <button class="mini" data-sjabloon-voorraad="${c.id}" aria-label="${esc(c.naam)} in voorraad zetten">+ Voorraad</button></div>`;
     }).join('') : '<div class="leeg">Geen sjablonen. Gebruik <b>Naar catalogus</b> in een product.</div>'}</div>
     <div class="hulp" style="padding:0 6px">Tik op een sjabloon om het te bewerken (ook de naam). Met <b>+ Voorraad</b> zet je het in je voorraad.</div>`);
@@ -1175,7 +1175,7 @@ function tekenCatalogus() {
 
 /* ---------- editor ---------- */
 const E = { p: null, nieuw: false, gewijzigd: false, dicht: { prijs: false, voeding: true, meer: false } };
-const leegProduct = () => ({ id: id(), naam: '', merk: '', categorie: 'Zonder categorie', eenheid: 'stuks', inhoud: '', inhoudEenheid: 'g',
+const leegProduct = () => ({ id: id(), naam: '', merk: '', categorie: 'Zonder categorie', eenheid: 'stuks', inhoud: '', inhoudEenheid: 'g', uitlekgewicht: false,
   verpakkingen: [{ id: id(), plaats: S.instellingen.plaatsen[0], aantal: 1, datum: '', type: 'THT', geopend: false }],
   minimumAan: false, minimum: 1, aankoop: 1, groot: false, grootNaam: '', grootVult: 1, prijzen: {}, favoriet: '', prijsPer: 'stuks',
   voeding: null, tags: [], notitie: '', aankoopdatum: isoDag(vandaag()) });
@@ -1213,6 +1213,7 @@ function tekenFormulier() {
     <div class="rij"><span>Hoeveelheid</span><div class="teller"><output id="f-aantal">${getal(aantal)} ${esc(p.eenheid)}</output><div class="knoppen"><button class="rond" data-actie="min" aria-label="Minder">−</button><button class="rond" data-actie="plus" aria-label="Meer">+</button></div></div></div>
     <label class="rij"><span>Eenheid</span><select data-kies="eenheid">${opties(S.instellingen.eenheden, p.eenheid)}</select></label>
     ${['g', 'kg', 'ml', 'l'].includes(p.eenheid) ? '' : `<div class="rij"><span>Inhoud per ${esc(p.eenheid)}</span><div class="duo"><input class="rechtsuit" data-veld="inhoud" inputmode="decimal" value="${esc(p.inhoud)}" placeholder="bv. 500"><select data-kies="inhoudEenheid">${opties(INHOUDEENHEDEN, p.inhoudEenheid)}</select></div></div>`}
+    <div class="rij"><span>Uitlekgewicht</span><button class="schakel" role="switch" aria-checked="${!!p.uitlekgewicht}" data-schakel="uitlekgewicht" aria-label="Het gewicht is het uitlekgewicht"></button></div>
     <label class="rij"><span>Categorie</span><select data-kies="categorie">${opties(S.instellingen.categorieen, p.categorie)}</select></label>
     <div class="rij"><span>Barcode</span><div class="duo"><input data-veld="barcode" inputmode="numeric" value="${esc(p.barcode || '')}" placeholder="mag leeg" autocomplete="off"></div></div>
   </div>
@@ -1264,8 +1265,8 @@ function tekenFormulier() {
   <div class="kaart ${E.dicht.voeding ? 'dicht' : ''}">
     <button class="kaartkop" data-klap="voeding"><span>Voedingswaarden per 100 ${['ml', 'l'].includes(p.inhoudEenheid) || ['ml', 'l'].includes(p.eenheid) ? 'ml' : 'g'}</span><span class="rechts">${E.dicht.voeding ? `<span class="zacht" style="font-weight:500">${getal(v.kcal)} kcal</span>` : ''}${pijl}</span></button>
     <div class="inklap">
-      ${[['Energie', 'kcal', 'kcal'], ['Energie', 'kj', 'kJ'], ['Vet', 'vet', 'g'], ['waarvan verzadigd', 'verzadigd', 'g', 1], ['Koolhydraten', 'koolhydraten', 'g'], ['waarvan suikers', 'suikers', 'g', 1], ['Eiwitten', 'eiwit', 'g'], ['Zout', 'zout', 'g']]
-        .map(([a, k, e, inspring]) => `<label class="voeding ${inspring ? 'in' : ''}"><span>${a}</span><span class="duo"><input inputmode="decimal" data-voeding="${k}" value="${getal(v[k])}" aria-label="${a} in ${e}"><span class="eenheidje" style="width:28px">${e}</span></span></label>`).join('')}
+      ${[['Energie', 'kcal', 'kcal'], ['Energie', 'kj', 'kJ'], ['Vet', 'vet', 'g'], ['waarvan verzadigd', 'verzadigd', 'g', 1], ['Koolhydraten', 'koolhydraten', 'g'], ['waarvan suikers', 'suikers', 'g', 1], ['Vezels', 'vezels', 'g'], ['Eiwitten', 'eiwit', 'g'], ['Zout', 'zout', 'g']]
+        .map(([a, k, e, inspring]) => `<label class="voeding ${inspring ? 'in' : ''}"><span>${a}</span><span class="duo"><input inputmode="decimal" data-voeding="${k}" value="${v[k] == null ? '' : getal(v[k])}" aria-label="${a} in ${e}"><span class="eenheidje" style="width:28px">${e}</span></span></label>`).join('')}
       <button class="toevoegen" data-actie="voeding-weg" style="color:var(--stil)">Voedingswaarden wissen</button>
     </div>
   </div>` : `<div class="kaart"><button class="toevoegen" data-actie="voeding">+ Voedingswaarden invullen</button></div>`}
@@ -1407,7 +1408,7 @@ form.addEventListener('click', async (e) => {
   } else if (t.dataset.tag) {
     p.tags = p.tags.includes(t.dataset.tag) ? p.tags.filter((x) => x !== t.dataset.tag) : [...p.tags, t.dataset.tag];
   } else if (t.dataset.actie === 'voeding') {
-    p.voeding = { kcal: 0, kj: 0, vet: 0, verzadigd: 0, koolhydraten: 0, suikers: 0, eiwit: 0, zout: 0 }; E.dicht.voeding = false;
+    p.voeding = { kcal: 0, kj: 0, vet: 0, verzadigd: 0, koolhydraten: 0, suikers: 0, vezels: 0, eiwit: 0, zout: 0 }; E.dicht.voeding = false;
     tekenFormulier(); form.querySelector('[data-voeding="kcal"]')?.focus(); wijzig(); return;
   } else if (t.dataset.actie === 'voeding-weg') {
     p.voeding = null;
@@ -1460,7 +1461,7 @@ function toonSuggesties() {
   if (!passend.length) { vak.innerHTML = `<div class="hulp" style="padding:8px 16px">Niet in de catalogus: vul de gegevens hieronder zelf in.</div>`; return; }
   vak.innerHTML = `<div class="sugg-kop">Uit de catalogus · ${passend.length}</div>` + passend.slice(0, 8).map((c) => {
     const w = goedkoopste(c);
-    return `<button class="sugg" data-kies-sjabloon="${c.id}"><span>${esc(c.naam)}${c.grootte ? ` <span class="grootte">${GROOTTE_TEKST[c.grootte]}</span>` : ''}${c.merk ? ` <span class="zacht">· ${esc(c.merk)}</span>` : ''}<small>${esc([c.inhoud ? `${getal(c.inhoud)} ${c.inhoudEenheid}` : '', c.eenheid, c.categorie].filter(Boolean).join(' · '))}</small></span>${w ? `<span class="sugg-prijs">${esc(w)}<br>${euro(num(c.prijzen[w]))}</span>` : ''}</button>`;
+    return `<button class="sugg" data-kies-sjabloon="${c.id}"><span>${esc(c.naam)}${c.grootte ? ` <span class="grootte">${GROOTTE_TEKST[c.grootte]}</span>` : ''}${c.merk ? ` <span class="zacht">· ${esc(c.merk)}</span>` : ''}<small>${esc([c.inhoud ? `${getal(c.inhoud)} ${c.inhoudEenheid}${c.uitlekgewicht ? ' uitgelekt' : ''}` : '', c.eenheid, c.categorie].filter(Boolean).join(' · '))}</small></span>${w ? `<span class="sugg-prijs">${esc(w)}<br>${euro(num(c.prijzen[w]))}</span>` : ''}</button>`;
   }).join('') + (passend.length > 8 ? `<div class="hulp" style="padding:6px 16px">Nog ${passend.length - 8}: typ verder om te verfijnen.</div>` : '')
     + `<div class="hulp" style="padding:6px 16px 10px">Staat het er niet bij? Typ verder en vul de gegevens zelf in.</div>`;
 }
@@ -2845,7 +2846,7 @@ async function meldingZetten(aan) {
 $('#instellingen-knop').addEventListener('click', () => openLaag(instellingenScherm()));
 
 /* ================= opstarten ================= */
-const APP_VERSIE = 107;
+const APP_VERSIE = 108;
 const TABS = ['voorraad', 'boodschappen', 'catalogus', 'recepten', 'planner'];
 function hashVolgen() {
   const h = location.hash.slice(1);
