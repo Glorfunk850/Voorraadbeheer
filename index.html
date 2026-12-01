@@ -1470,6 +1470,55 @@ function vulUitSjabloon(sj) {
 
 const zelfdeVariant = (a, b) => String(a.naam || '').trim().toLowerCase() === String(b.naam || '').trim().toLowerCase()
   && String(a.merk || '').trim().toLowerCase() === String(b.merk || '').trim().toLowerCase() && (a.grootte || '') === (b.grootte || '');
+/** Hetzelfde product in de voorraad: zelfde naam, merk, grootte en eenheid, en (als die bij allebei ingevuld is) dezelfde inhoud.
+ *  Verschillende houdbaarheid maakt geen ander product: dat zijn gewoon andere verpakkingen van hetzelfde product. */
+const zelfdeProduct = (a, b) => zelfdeVariant(a, b) && (a.eenheid || 'stuks') === (b.eenheid || 'stuks')
+  && (!num(a.inhoud) || !num(b.inhoud) || (num(a.inhoud) === num(b.inhoud) && (a.inhoudEenheid || '') === (b.inhoudEenheid || '')));
+/** Verpakkingen van bron bij doel zetten. Zelfde plaats, datum en soort (en niet geopend): aantallen optellen. */
+function verpakkingenErbij(doel, bron) {
+  for (const v of bron.verpakkingen || []) {
+    if (!v.geopend && !num(v.aantal)) continue; // lege, dichte verpakking: niets toe te voegen
+    const zelfde = !v.geopend && doel.verpakkingen.find((x) => !x.geopend && (x.plaats || '') === (v.plaats || '') && (x.datum || '') === (v.datum || '') && (x.type || 'THT') === (v.type || 'THT'));
+    if (zelfde) zelfde.aantal = num(zelfde.aantal) + num(v.aantal);
+    else doel.verpakkingen.push({ ...structuredClone(v), id: doel.verpakkingen.some((x) => x.id === v.id) ? id() : v.id });
+  }
+  // lege, dichte verpakkingen opruimen (er blijft er altijd één)
+  const rest = doel.verpakkingen.filter((v) => v.geopend || num(v.aantal) > 0);
+  doel.verpakkingen = rest.length ? rest : [{ ...doel.verpakkingen[0], aantal: 0, geopend: false }];
+}
+/** Twee producten samenvoegen tot één: de gegevens van het bestaande product blijven, wat daar leeg is neemt het van het
+ *  andere over (barcode, prijzen …). De boodschappen van het weggehaalde product gaan naar het bestaande. */
+function samenvoegenIn(doel, weg) {
+  verpakkingenErbij(doel, weg);
+  for (const k of ['barcode', 'notitie', 'favoriet', 'grootNaam']) if (!doel[k] && weg[k]) doel[k] = weg[k];
+  if (!num(doel.inhoud) && num(weg.inhoud)) { doel.inhoud = weg.inhoud; doel.inhoudEenheid = weg.inhoudEenheid; }
+  if (!doel.voeding && weg.voeding) doel.voeding = structuredClone(weg.voeding);
+  doel.prijzen = { ...(weg.prijzen || {}), ...Object.fromEntries(Object.entries(doel.prijzen || {}).filter(([, w]) => num(w))) };
+  doel.tags = [...new Set([...(doel.tags || []), ...(weg.tags || [])])];
+  if ((weg.aankoopdatum || '') > (doel.aankoopdatum || '')) doel.aankoopdatum = weg.aankoopdatum;
+  for (const b of S.boodschappen) if (b.productId === weg.id) b.productId = doel.id;
+  // twee open boodschappen voor hetzelfde product: één houden
+  const open = S.boodschappen.filter((b) => !b.af && b.productId === doel.id && !b.groepSleutel);
+  if (open.length > 1) { const [houd, ...rest] = open; S.boodschappen = S.boodschappen.filter((b) => !rest.includes(b)); if (!houd.auto) houd.aantal = Math.max(...open.map((b) => num(b.aantal))); }
+  S.producten = S.producten.filter((x) => x.id !== weg.id);
+}
+/** Dubbels in de voorraad (hetzelfde product twee keer, bv. met een andere houdbaarheid) samenvoegen. Geeft het aantal terug. */
+function dubbelsSamenvoegen() {
+  let n = 0;
+  for (const p of [...S.producten]) {
+    if (!S.producten.includes(p)) continue;
+    const doel = S.producten.find((x) => x !== p && zelfdeProduct(x, p));
+    if (doel && S.producten.indexOf(doel) < S.producten.indexOf(p)) { samenvoegenIn(doel, p); controleerMinimum(doel); n++; }
+  }
+  return n;
+}
+/** Een nieuw product dat nog niet in de catalogus staat: vanzelf als sjabloon toevoegen. Geeft true als dat gebeurde. */
+function naarCatalogusAlsNieuw(p) {
+  if (S.catalogus.some((c) => zelfdeVariant(c, p) && (!num(c.inhoud) || !num(p.inhoud) || (num(c.inhoud) === num(p.inhoud) && (c.inhoudEenheid || '') === (p.inhoudEenheid || ''))))) return false;
+  const { verpakkingen, aankoopdatum, ...sjabloon } = structuredClone(p);
+  S.catalogus.push({ ...sjabloon, id: id() });
+  return true;
+}
 /** Een naam (of merk) veranderd: dezelfde variant aan de andere kant (voorraad ↔ catalogus) gaat mee, zodat er geen
  *  dubbel ontstaat. Andere merken met dezelfde oude naam: eerst vragen. */
 async function hernoemen(oud, nieuw, zelfId) {
@@ -1521,10 +1570,17 @@ async function bewaarProduct() {
   p.verpakkingen = rest.length ? rest : [{ ...p.verpakkingen[0], aantal: 0, geopend: false }];
   const i = S.producten.findIndex((x) => x.id === p.id);
   if (i >= 0) S.producten[i] = p; else S.producten.push(p);
-  const oud = E.oud;
+  const oud = E.oud, nieuw = E.nieuw;
   const n = await hernoemen(oud, p, p.id);
-  const gevolg = controleerMinimum(p);
+  // staat hetzelfde product al in je voorraad (bv. met een andere houdbaarheid)? Dan worden het extra verpakkingen daarvan
+  const bestaand = S.producten.find((x) => x.id !== p.id && zelfdeProduct(x, p));
+  let doel = p;
+  if (bestaand) { samenvoegenIn(bestaand, p); doel = bestaand; }
+  const inCatalogus = nieuw && naarCatalogusAlsNieuw(doel);
+  const gevolg = controleerMinimum(doel);
   bewaarAlles(); sluitEditor();
+  const erbij = [bestaand ? `bij je bestaande ${doel.naam} gezet (nu ${getal(voorraad(doel))} ${doel.eenheid})` : '', inCatalogus ? 'ook in de catalogus gezet' : ''].filter(Boolean).join(' · ');
+  if (erbij && !gevolg) return melding(`${p.naam} ${erbij}`), true;
   melding(gevolg === 'toegevoegd' ? `${p.naam} bewaard · onder het minimum, staat op je boodschappenlijst` : gevolg === 'weg' ? `${p.naam} bewaard · weer genoeg, van je lijst gehaald` : `${p.naam} bewaard${n ? ` · ook ${n} in de catalogus of voorraad aangepast` : ''}`);
   return true;
 }
@@ -2335,6 +2391,7 @@ async function synchroniseer(handmatig = false, bijKoppelen = null) {
       if (!zelfdeHashes(hashes(lokaal), basisNieuw)) {   // er kwam iets binnen van een ander toestel
         const gestart = S.gestart; S = uitItems(samen); S.gestart = gestart || true;
         sync.intern = true; bewaarAlles(); sync.intern = false;
+        if (dubbelsSamenvoegen()) { bewaarAlles(); sync.nogEens = true; } // dubbels van een ander toestel: samenvoegen en terugsturen
         teken();
         if (!handmatig && !bijKoppelen) melding('Bijgewerkt met je andere toestellen');
       }
@@ -2762,7 +2819,7 @@ async function meldingZetten(aan) {
 $('#instellingen-knop').addEventListener('click', () => openLaag(instellingenScherm()));
 
 /* ================= opstarten ================= */
-const APP_VERSIE = 105;
+const APP_VERSIE = 106;
 const TABS = ['voorraad', 'boodschappen', 'catalogus', 'recepten', 'planner'];
 function hashVolgen() {
   const h = location.hash.slice(1);
@@ -2802,8 +2859,10 @@ async function opstarten() {
   if (!S.instellingen) S.instellingen = standaardInstellingen();
   klaarVoorBewaren = true;
   if (!S.gestart) { S.producten.forEach(controleerMinimum); S.gestart = true; }
+  const samengevoegd = dubbelsSamenvoegen();
   opstartBewaren = true; bewaarAlles(); opstartBewaren = false;
   hashVolgen(); teken(); toonSyncStatus();
+  if (samengevoegd) melding(`${samengevoegd} dubbel${samengevoegd > 1 ? 's' : ''} in je voorraad samengevoegd tot één product`);
   if (overgezet) {
     await vraag(`Welkom in de nieuwe versie. Je gegevens zijn overgenomen: ${overgezet.producten.length} producten, ${overgezet.recepten.length} recepten en ${overgezet.boodschappen.length} boodschappen. `, 'OK', false, 'Sluiten');
   } else if (S.instellingen.opgebruikenVenster && T.laatsteVenster !== isoDag(vandaag())) setTimeout(() => toonOpgebruiken(false), 600);
