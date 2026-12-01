@@ -1218,6 +1218,8 @@ function tekenFormulier() {
   </div>
 
   <div class="kaart">
+    ${E.soort === 'sjabloon' ? `<div class="kaartkop"><span>Minimum</span><span class="rechts">${(() => { const v = voorraadVan(p); return v.length ? `${getal(v.reduce((s, q) => s + voorraad(q), 0))} op voorraad` : 'niet in voorraad'; })()}</span></div>
+    <div class="hulp">Hetzelfde minimum als bij dit product in je voorraad: pas je het hier aan, dan verandert het daar mee, en omgekeerd.</div>` : `
     <div class="kaartkop"><span>Voorraadgegevens</span><span class="rechts" id="opvoorraad">${getal(aantal)} op voorraad</span></div>
     ${p.verpakkingen.map((vp, i) => `
       ${veelVp || vp.geopend ? `<div class="rij subrij"><b style="font-size:.82rem">${vp.geopend ? 'Geopend' : 'Verpakking ' + (i + 1)}</b>
@@ -1228,12 +1230,12 @@ function tekenFormulier() {
       <div class="rij"><span>Houdbaar tot</span><div class="duo"><input type="date" class="rechtsuit" data-vp="${i}" data-vpkies="datum" value="${vp.datum}" style="width:auto"></div></div>
       ${vp.datum ? `<div class="rij"><div class="segment" style="justify-self:start" data-vp="${i}">${['THT', 'TGT'].map((t) => `<button class="${vp.type === t ? 'aan' : ''}" data-type="${t}" title="${t === 'THT' ? 'Ten minste houdbaar tot' : 'Te gebruiken tot'}">${t}</button>`).join('')}</div>${houdbaar(vp)}</div>` : ''}
     `).join('')}
-    <button class="toevoegen" data-actie="verpakking">+ Voeg verpakking toe</button>
+    <button class="toevoegen" data-actie="verpakking">+ Voeg verpakking toe</button>`}
     <div class="rij"><span>Minimum bewaken</span><button class="schakel" role="switch" aria-checked="${p.minimumAan}" data-schakel="minimumAan" aria-label="Minimum bewaken"></button></div>
     ${p.minimumAan ? `
       <div class="rij"><span>Alle merken samen</span><button class="schakel" role="switch" aria-checked="${!!p.minimumAlleMerken}" data-schakel="minimumAlleMerken" aria-label="Minimum voor alle merken samen"></button></div>
       ${p.minimumAlleMerken ? `<div class="rij"><span>Wat telt mee</span><div class="segment">${[['alle', 'Alle groottes'], ['klein', 'Alleen klein'], ['groot', 'Alleen groot']].map(([k, t]) => `<button class="${(p.minimumTelt || 'alle') === k ? 'aan' : ''}" data-telt="${k}">${t}</button>`).join('')}</div></div>
-        <div class="hulp" style="padding-top:8px">${(() => { const leden = groepLeden(p); return `Telt samen: ${leden.map((q) => `${esc(q.merk || 'zonder merk')}${q.grootte ? ' ' + GROOTTE_TEKST[q.grootte] : ''} ${getal(voorraad(q))}`).join(', ')}. Het tekort komt zonder merk op je lijst${(p.minimumTelt || 'alle') !== 'alle' ? ', als ' + GROOTTE_TEKST[p.minimumTelt] + 'e verpakking' : ''}.`; })()}</div>`
+        <div class="hulp" style="padding-top:8px">${(() => { const leden = groepLeden(p).filter((q) => q.verpakkingen?.length); return `Telt samen: ${leden.map((q) => `${esc(q.merk || 'zonder merk')}${q.grootte ? ' ' + GROOTTE_TEKST[q.grootte] : ''} ${getal(voorraad(q))}`).join(', ')}. Het tekort komt zonder merk op je lijst${(p.minimumTelt || 'alle') !== 'alle' ? ', als ' + GROOTTE_TEKST[p.minimumTelt] + 'e verpakking' : ''}.`; })()}</div>`
         : `<div class="hulp" style="padding-top:8px">Alleen ${esc(p.merk || 'dit product')}${p.grootte ? ' (' + GROOTTE_TEKST[p.grootte] + ')' : ''} telt mee. Een ${p.grootte === 'groot' ? 'kleine' : 'grote'} verpakking telt apart.</div>`}
       <label class="rij"><span>Minimum</span><div class="duo"><input class="rechtsuit" data-veld="minimum" data-afgeleid inputmode="decimal" value="${getal(p.minimum)}"><span class="eenheidje">${esc(p.eenheid)}</span></div></label>
       ${p.groot && !p.minimumAlleMerken ? '' : `<label class="rij"><span>Aankoopaantal</span><div class="duo"><input class="rechtsuit" data-veld="aankoop" data-afgeleid inputmode="decimal" value="${getal(p.aankoop)}"><span class="eenheidje">${esc(p.eenheid)}</span></div></label>`}
@@ -1287,7 +1289,6 @@ function tekenFormulier() {
   </div>`;
   if (E.soort === 'sjabloon') {
     f.querySelector('#f-aantal')?.closest('.rij')?.remove();
-    f.querySelector('#opvoorraad')?.closest('.kaart')?.remove();
     f.querySelector('[data-veld="aankoopdatum"]')?.closest('.rij')?.remove();
     const acties = f.querySelector('[data-actie="lijst"]')?.closest('.kaart');
     if (acties) acties.innerHTML = `
@@ -1320,7 +1321,9 @@ function werkAfgeleidBij() {
   zet('#lijst-uitleg', p.groot && p.grootNaam ? `1 × ${p.grootNaam}${w ? ' bij ' + w : ''}` : `${getal(num(p.aankoop) || 1)} ${p.eenheid}${w ? ' bij ' + w : ''}`);
   const hint = $('#min-hint');
   if (hint) {
-    const stand = minimumStand(p), tekort = stand < num(p.minimum);
+    const inVoorraad = E.soort === 'sjabloon' ? voorraadVan(p) : [p];
+    const stand = E.soort === 'sjabloon' && !p.minimumAlleMerken ? inVoorraad.reduce((s, q) => s + voorraad(q), 0) : minimumStand(p);
+    const tekort = inVoorraad.length > 0 && stand < num(p.minimum);
     hint.hidden = !tekort;
     hint.textContent = tekort ? `Je hebt ${getal(stand)} van de ${getal(p.minimum)} ${p.eenheid}${p.minimumAlleMerken ? ' (alle merken samen)' : ''}. Bij bewaren komt ${p.groot ? '1 × ' + (p.grootNaam || 'grote verpakking') : getal(num(p.aankoop) || 1) + ' ' + p.eenheid} op je boodschappenlijst${w ? ' bij ' + w : ''}.` : '';
   }
@@ -1472,8 +1475,27 @@ const zelfdeVariant = (a, b) => String(a.naam || '').trim().toLowerCase() === St
   && String(a.merk || '').trim().toLowerCase() === String(b.merk || '').trim().toLowerCase() && (a.grootte || '') === (b.grootte || '');
 /** Hetzelfde product in de voorraad: zelfde naam, merk, grootte en eenheid, en (als die bij allebei ingevuld is) dezelfde inhoud.
  *  Verschillende houdbaarheid maakt geen ander product: dat zijn gewoon andere verpakkingen van hetzelfde product. */
-const zelfdeProduct = (a, b) => zelfdeVariant(a, b) && (a.eenheid || 'stuks') === (b.eenheid || 'stuks')
-  && (!num(a.inhoud) || !num(b.inhoud) || (num(a.inhoud) === num(b.inhoud) && (a.inhoudEenheid || '') === (b.inhoudEenheid || '')));
+const zelfdeInhoud = (a, b) => !num(a.inhoud) || !num(b.inhoud) || (num(a.inhoud) === num(b.inhoud) && (a.inhoudEenheid || '') === (b.inhoudEenheid || ''));
+const zelfdeProduct = (a, b) => zelfdeVariant(a, b) && (a.eenheid || 'stuks') === (b.eenheid || 'stuks') && zelfdeInhoud(a, b);
+/** Product in de voorraad en sjabloon in de catalogus die bij elkaar horen (zelfde naam, merk, grootte en inhoud). */
+const horenSamen = (a, b) => zelfdeVariant(a, b) && zelfdeInhoud(a, b);
+const voorraadVan = (sj) => S.producten.filter((x) => horenSamen(x, sj));
+/** Het minimum is één en hetzelfde in de voorraad en de catalogus: deze velden gaan altijd samen mee. */
+const MINIMUM_VELDEN = ['minimumAan', 'minimum', 'minimumAlleMerken', 'minimumTelt', 'aankoop', 'groot', 'grootNaam', 'grootVult'];
+const minimumVan = (x) => Object.fromEntries(MINIMUM_VELDEN.filter((k) => x[k] !== undefined).map((k) => [k, x[k]]));
+const zelfdeMinimum = (a, b) => MINIMUM_VELDEN.every((k) => (a[k] ?? null) === (b[k] ?? null));
+/** Het minimum van bron overnemen bij de bijhorende producten in de voorraad of sjablonen in de catalogus. Geeft de geraakte terug. */
+function minimumDoorgeven(bron, naar) {
+  const geraakt = naar.filter((x) => x.id !== bron.id && horenSamen(x, bron) && !zelfdeMinimum(x, bron));
+  for (const x of geraakt) Object.assign(x, minimumVan(bron));
+  return geraakt;
+}
+/** Bij het opstarten: verschilt het minimum tussen voorraad en catalogus (oude gegevens), dan geldt dat van de voorraad. */
+function minimumGelijkTrekken() {
+  let n = 0;
+  for (const p of S.producten) n += minimumDoorgeven(p, S.catalogus).length;
+  return n;
+}
 /** Verpakkingen van bron bij doel zetten. Zelfde plaats, datum en soort (en niet geopend): aantallen optellen. */
 function verpakkingenErbij(doel, bron) {
   for (const v of bron.verpakkingen || []) {
@@ -1514,7 +1536,7 @@ function dubbelsSamenvoegen() {
 }
 /** Een nieuw product dat nog niet in de catalogus staat: vanzelf als sjabloon toevoegen. Geeft true als dat gebeurde. */
 function naarCatalogusAlsNieuw(p) {
-  if (S.catalogus.some((c) => zelfdeVariant(c, p) && (!num(c.inhoud) || !num(p.inhoud) || (num(c.inhoud) === num(p.inhoud) && (c.inhoudEenheid || '') === (p.inhoudEenheid || ''))))) return false;
+  if (S.catalogus.some((c) => horenSamen(c, p))) return false;
   const { verpakkingen, aankoopdatum, ...sjabloon } = structuredClone(p);
   S.catalogus.push({ ...sjabloon, id: id() });
   return true;
@@ -1555,9 +1577,12 @@ async function bewaarSjabloon(blijfOpen = false) {
   const i = S.catalogus.findIndex((c) => c.id === p.id);
   if (i >= 0) S.catalogus[i] = sj; else S.catalogus.push(sj);
   const n = await hernoemen(E.oud, sj, p.id);
+  // hetzelfde minimum in je voorraad (en in een eventueel tweede sjabloon van hetzelfde product)
+  const mee = minimumDoorgeven(sj, S.producten); minimumDoorgeven(sj, S.catalogus);
+  mee.forEach(controleerMinimum);
   E.oud = { naam: sj.naam, merk: sj.merk || '', grootte: sj.grootte || '' }; E.gewijzigd = false;
   bewaarAlles();
-  if (!blijfOpen) { sluitEditor(); melding(`${sj.naam} bewaard in de catalogus${n ? ` · ook ${n} in je voorraad aangepast` : ''}`); }
+  if (!blijfOpen) { sluitEditor(); melding(`${sj.naam} bewaard in de catalogus${n || mee.length ? ` · ook ${Math.max(n || 0, mee.length)} in je voorraad aangepast` : ''}`); }
   return true;
 }
 async function bewaarProduct() {
@@ -1576,6 +1601,7 @@ async function bewaarProduct() {
   const bestaand = S.producten.find((x) => x.id !== p.id && zelfdeProduct(x, p));
   let doel = p;
   if (bestaand) { samenvoegenIn(bestaand, p); doel = bestaand; }
+  if (!bestaand || !nieuw) minimumDoorgeven(doel, S.catalogus); // hetzelfde minimum in de catalogus
   const inCatalogus = nieuw && naarCatalogusAlsNieuw(doel);
   const gevolg = controleerMinimum(doel);
   bewaarAlles(); sluitEditor();
@@ -2819,7 +2845,7 @@ async function meldingZetten(aan) {
 $('#instellingen-knop').addEventListener('click', () => openLaag(instellingenScherm()));
 
 /* ================= opstarten ================= */
-const APP_VERSIE = 106;
+const APP_VERSIE = 107;
 const TABS = ['voorraad', 'boodschappen', 'catalogus', 'recepten', 'planner'];
 function hashVolgen() {
   const h = location.hash.slice(1);
@@ -2860,6 +2886,7 @@ async function opstarten() {
   klaarVoorBewaren = true;
   if (!S.gestart) { S.producten.forEach(controleerMinimum); S.gestart = true; }
   const samengevoegd = dubbelsSamenvoegen();
+  minimumGelijkTrekken();
   opstartBewaren = true; bewaarAlles(); opstartBewaren = false;
   hashVolgen(); teken(); toonSyncStatus();
   if (samengevoegd) melding(`${samengevoegd} dubbel${samengevoegd > 1 ? 's' : ''} in je voorraad samengevoegd tot één product`);

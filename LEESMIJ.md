@@ -23,7 +23,8 @@ iconen (installeren), `sync-adres.js` (adres van je synchronisatieserver), de ma
   je thuis over potten verdeelt.
 - **Prijs per winkel**, de goedkoopste winkel en een favoriete winkel (★); voedingswaarden, tags en notities.
 - **Boodschappen** per winkel, afvinken en **in voorraad zetten**.
-- **Catalogus**: sjablonen per merk, grootte en inhoud. Een sjabloon bewerken (ook de naam) of met **+ Voorraad** in
+- **Catalogus**: sjablonen per merk, grootte en inhoud. Een sjabloon heeft **hetzelfde minimum** als het product in je voorraad: pas je het
+  aan in de catalogus of in de voorraad, dan verandert de andere kant mee. Een sjabloon bewerken (ook de naam) of met **+ Voorraad** in
   je voorraad zetten. Een naam wijzigen in de voorraad of de catalogus past de andere kant mee aan, zonder dubbels.
 - **Recepten**: typen, de tekst plakken of een **pdf** inlezen (ook met twee kolommen). Per ingrediënt zie je of het
   in huis is; **Gekookt** haalt de ingrediënten van je voorraad; wat ontbreekt zet je op de lijst.
