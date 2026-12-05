@@ -1,7 +1,7 @@
 // Service worker: laat de app installeren en offline werken.
 // Verhoog VERSIE bij elke nieuwe uitgave, zodat toestellen de nieuwe bestanden ophalen.
 // Verhoog ook APP_VERSIE in index.html naar hetzelfde nummer (test/versie.test.cjs controleert dat).
-const VERSIE = 'voorraad-v109';
+const VERSIE = 'voorraad-v110';
 const BESTANDEN = [
   './', 'index.html', 'manifest.webmanifest', 'sync-adres.js',
   'icoon.svg', 'icoon.png', 'icoon-192.png', 'icoon-512.png', 'icoon-maskable-512.png',
