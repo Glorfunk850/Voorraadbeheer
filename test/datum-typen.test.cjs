@@ -14,7 +14,7 @@ const controle = (ok, tekst) => { console.log(ok ? 'OK  ' : 'FOUT', tekst); if (
 async function typDatum(pg, sel) {
   const veld = pg.locator(sel).first();
   await veld.focus();
-  const dagEerst = await pg.evaluate(() => new Intl.DateTimeFormat(navigator.language).formatToParts(new Date(2027, 11, 15))[0].type === 'day');
+  const dagEerst = await pg.evaluate(() => new Intl.DateTimeFormat().formatToParts(new Date(2027, 11, 15))[0].type === 'day');
   await pg.keyboard.type(dagEerst ? '15122027' : '12152027', { delay: 40 });
   await pg.waitForTimeout(200);
   const w = await pg.locator(sel).first().inputValue(); if (process.env.TOON) console.log('  ', sel, dagEerst, w); return w;
