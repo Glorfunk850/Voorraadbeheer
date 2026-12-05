@@ -1026,14 +1026,22 @@ function tekortAantal(p, groot) {
   return groot ? Math.ceil(tekort / (num(p.grootVult) || 1) - 1e-9) : Math.round(tekort * 1000) / 1000;
 }
 /** Het kleinste aantal dat een boodschap mag hebben: nooit minder dan wat het minimum vraagt. */
+/** Na een aanpassing met de hand: onthouden hoeveel je meer of minder koos dan het automatische aantal. */
+function onthoudExtra(b) {
+  const p = b.productId && S.producten.find((x) => x.id === b.productId);
+  b.extra = p && tekortAantal(p, !!b.groot) > 0 ? rond3(num(b.aantal) - lijstAantal(p, !!b.groot)) : 0;
+}
 function ondergrens(b) {
   const p = b.productId && S.producten.find((x) => x.id === b.productId);
   return p ? tekortAantal(p, b.groot) : 0;
 }
+const rond3 = (n) => Math.round(n * 1000) / 1000;
+/** Hoeveel er van p op de lijst komt: het aankoopaantal plus wat ontbreekt tot het minimum (grote verpakking: genoeg verpakkingen, minstens 1). */
+const lijstAantal = (p, groot) => groot ? Math.max(1, tekortAantal(p, true)) : rond3((num(p.aankoop) || 1) + tekortAantal(p, false));
 const boodschapStap = (b) => { const p = b.productId && S.producten.find((x) => x.id === b.productId); return b.groot || !p ? 1 : num(p.aankoop) || 1; };
 function nieuweBoodschap(p, auto) {
   const groot = p.groot && p.grootNaam;
-  return { id: id(), productId: p.id, naam: p.naam + (groot ? ` (${p.grootNaam})` : ''), aantal: Math.max(groot ? 1 : num(p.aankoop) || 1, tekortAantal(p, !!groot)),
+  return { id: id(), productId: p.id, naam: p.naam + (groot ? ` (${p.grootNaam})` : ''), aantal: lijstAantal(p, !!groot), extra: 0,
     eenheid: groot ? 'grote verpakking' : p.eenheid, groot: !!groot, grootte: p.grootte || '', merk: p.merk || '', winkel: lijstWinkel(p), af: false, auto };
 }
 const zelfdeNaam = (a, b) => String(a.naam || '').trim().toLowerCase() === String(b.naam || '').trim().toLowerCase();
@@ -1050,7 +1058,7 @@ function groepBoodschap(p) {
   const telt = p.minimumTelt || 'alle';
   const leden = groepLeden(p).filter((q) => goedkoopste(q));
   const beste = leden.sort((a, b) => kost(a, goedkoopste(a), 1) - kost(b, goedkoopste(b), 1))[0];
-  return { id: id(), productId: p.id, groepSleutel: groepSleutel(p), naam: p.naam, aantal: Math.max(num(p.aankoop) || 1, tekortAantal(p, false)), eenheid: p.eenheid,
+  return { id: id(), productId: p.id, groepSleutel: groepSleutel(p), naam: p.naam, aantal: lijstAantal(p, false), extra: 0, eenheid: p.eenheid,
     grootte: telt === 'alle' ? '' : telt, alleMerken: true, groot: false, winkel: beste ? lijstWinkel(beste) : '', af: false, auto: true };
 }
 function minimumEen(p) {
@@ -1060,7 +1068,13 @@ function minimumEen(p) {
   if (tekort && !open) { S.boodschappen.push(groep ? groepBoodschap(p) : nieuweBoodschap(p, true)); return 'toegevoegd'; }
   if (!tekort && open && open.auto) { S.boodschappen = S.boodschappen.filter((b) => b !== open); return 'weg'; }
   if (open && !groep) open.winkel = lijstWinkel(p);
-  if (open && tekort) open.aantal = Math.max(num(open.aantal), ondergrens(open)); // zelf gekozen aantal blijft, maar niet onder het minimum
+  if (open && tekort) {
+    // het aantal volgt vanzelf: aankoopaantal + wat ontbreekt, plus wat je zelf meer of minder koos; nooit onder het minimum
+    const basis = lijstAantal(p, !!open.groot);
+    if (open.extra == null) open.extra = Math.max(0, rond3(num(open.aantal) - basis)); // boodschap van vóór deze versie
+    open.aantal = Math.max(rond3(basis + num(open.extra)), ondergrens(open));
+    delete open.tekort;
+  }
   return '';
 }
 function controleerMinimum(p) {
@@ -1341,14 +1355,14 @@ function werkAfgeleidBij() {
   const w = lijstWinkel(p);
   const k = w ? kost(p, w, p.groot ? 1 : num(p.aankoop) || 1) : null;
   zet('#lijstwinkel', w ? `${w}${p.favoriet === w ? ' ★' : ''}${k != null && !p.groot ? ' · ' + euro(k) : ''}` : 'vul een prijs in');
-  zet('#lijst-uitleg', p.groot && p.grootNaam ? `1 × ${p.grootNaam}${w ? ' bij ' + w : ''}` : `${getal(num(p.aankoop) || 1)} ${p.eenheid}${w ? ' bij ' + w : ''}`);
+  zet('#lijst-uitleg', p.groot && p.grootNaam ? `${getal(lijstAantal(p, true))} × ${p.grootNaam}${w ? ' bij ' + w : ''}` : `${getal(lijstAantal(p, false))} ${p.eenheid}${w ? ' bij ' + w : ''}`);
   const hint = $('#min-hint');
   if (hint) {
     const inVoorraad = E.soort === 'sjabloon' ? voorraadVan(p) : [p];
     const stand = E.soort === 'sjabloon' && !p.minimumAlleMerken ? inVoorraad.reduce((s, q) => s + voorraad(q), 0) : minimumStand(p);
     const tekort = inVoorraad.length > 0 && stand < num(p.minimum);
     hint.hidden = !tekort;
-    hint.textContent = tekort ? `Je hebt ${getal(stand)} van de ${getal(p.minimum)} ${p.eenheid}${p.minimumAlleMerken ? ' (alle merken samen)' : ''}. Bij bewaren komt ${p.groot ? getal(Math.max(1, Math.ceil((num(p.minimum) - stand) / (num(p.grootVult) || 1) - 1e-9))) + ' × ' + (p.grootNaam || 'grote verpakking') : getal(Math.max(num(p.aankoop) || 1, Math.round((num(p.minimum) - stand) * 1000) / 1000)) + ' ' + p.eenheid} op je boodschappenlijst${w ? ' bij ' + w : ''}.` : '';
+    hint.textContent = tekort ? `Je hebt ${getal(stand)} van de ${getal(p.minimum)} ${p.eenheid}${p.minimumAlleMerken ? ' (alle merken samen)' : ''}. Bij bewaren komt ${p.groot ? getal(Math.max(1, Math.ceil((num(p.minimum) - stand) / (num(p.grootVult) || 1) - 1e-9))) + ' × ' + (p.grootNaam || 'grote verpakking') : getal(rond3((num(p.aankoop) || 1) + num(p.minimum) - stand)) + ' ' + p.eenheid + ` (aankoopaantal ${getal(num(p.aankoop) || 1)} + ${getal(rond3(num(p.minimum) - stand))} die ontbreken)`} op je boodschappenlijst${w ? ' bij ' + w : ''}.` : '';
   }
 }
 
@@ -1437,7 +1451,7 @@ form.addEventListener('click', async (e) => {
   } else if (t.dataset.actie === 'lijst') {
     if (!p.naam.trim()) return melding('Vul eerst een naam in');
     const bestaand = S.boodschappen.find((b) => b.productId === p.id && !b.af);
-    if (bestaand) { bestaand.aantal += bestaand.groot ? 1 : num(p.aankoop) || 1; } else S.boodschappen.push(nieuweBoodschap(p, false));
+    if (bestaand) { bestaand.aantal += bestaand.groot ? 1 : num(p.aankoop) || 1; onthoudExtra(bestaand); } else S.boodschappen.push(nieuweBoodschap(p, false));
     bewaarAlles(); teken();
     return melding(`${p.naam} staat op je boodschappenlijst${lijstWinkel(p) ? ' bij ' + lijstWinkel(p) : ''}`);
   } else if (t.dataset.actie === 'catalogus') {
@@ -1656,7 +1670,8 @@ $('#weergave').addEventListener('submit', (e) => {
   let aantal = 1, eenheid = 'stuks', naam = tekst;
   if (m) { aantal = num(m[1]); if (m[2] && S.instellingen.eenheden.includes(m[2].toLowerCase())) { eenheid = m[2].toLowerCase(); naam = m[3]; } else naam = (m[2] ? m[2] + ' ' : '') + m[3]; }
   const p = S.producten.find((x) => x.naam.toLowerCase() === naam.toLowerCase());
-  S.boodschappen.push(p ? { ...nieuweBoodschap(p, false), aantal, eenheid: p.eenheid } : { id: id(), productId: null, naam, aantal, eenheid, winkel: '', af: false, auto: false });
+  S.boodschappen.push(p ? { ...nieuweBoodschap(p, false), groot: false, naam: p.naam, aantal: Math.max(aantal, tekortAantal(p, false)), eenheid: p.eenheid } : { id: id(), productId: null, naam, aantal, eenheid, winkel: '', af: false, auto: false });
+  if (p) onthoudExtra(S.boodschappen[S.boodschappen.length - 1]);
   bewaarAlles(); teken(); $('#vrij-tekst').focus();
 });
 /** Zet het aantal van een boodschap, nooit onder wat het minimum vraagt en nooit 0 of minder. */
@@ -1665,7 +1680,7 @@ function zetAantal(b, gewenst, minder) {
   let nieuw = Math.round(num(gewenst) * 1000) / 1000;
   if (grens > 0 && nieuw < grens) { nieuw = grens; melding(`Minstens ${getal(grens)} ${b.eenheid}: anders blijf je onder het minimum`); }
   else if (!(nieuw > 0)) { nieuw = num(b.aantal) > 0 ? num(b.aantal) : 1; if (minder) melding('Minder kan niet. Tik op de naam om de boodschap weg te halen.'); }
-  b.aantal = nieuw; bewaarAlles(); teken();
+  b.aantal = nieuw; onthoudExtra(b); bewaarAlles(); teken();
 }
 $('#weergave').addEventListener('change', (e) => {
   const t = e.target; if (!t.dataset || !t.dataset.aantal) return;
@@ -1845,7 +1860,7 @@ async function naarLijst(titel, maaltijden) {
   for (const k of keuze) {
     const x = lijst[k];
     const bestaand = S.boodschappen.find((b) => !b.af && (x.p ? b.productId === x.p.id && !b.groot : norm(b.naam) === norm(x.naam) && b.eenheid === x.eenheid));
-    if (bestaand) bestaand.aantal += x.aantal;
+    if (bestaand) { bestaand.aantal += x.aantal; onthoudExtra(bestaand); }
     else if (x.p) S.boodschappen.push({ ...nieuweBoodschap(x.p, false), naam: x.p.naam, aantal: x.aantal, eenheid: x.p.eenheid, groot: false });
     else S.boodschappen.push({ id: id(), productId: null, naam: x.naam, aantal: x.aantal, eenheid: x.eenheid, winkel: '', af: false, auto: false });
   }
@@ -2885,7 +2900,7 @@ async function meldingZetten(aan) {
 $('#instellingen-knop').addEventListener('click', () => openLaag(instellingenScherm()));
 
 /* ================= opstarten ================= */
-const APP_VERSIE = 109;
+const APP_VERSIE = 111;
 const TABS = ['voorraad', 'boodschappen', 'catalogus', 'recepten', 'planner'];
 function hashVolgen() {
   const h = location.hash.slice(1);
@@ -2924,7 +2939,7 @@ async function opstarten() {
   }
   if (!S.instellingen) S.instellingen = standaardInstellingen();
   klaarVoorBewaren = true;
-  if (!S.gestart) { S.producten.forEach(controleerMinimum); S.gestart = true; }
+  S.producten.forEach(controleerMinimum); S.gestart = true; // ook de aantallen op de boodschappenlijst bijwerken
   const samengevoegd = dubbelsSamenvoegen();
   minimumGelijkTrekken();
   opstartBewaren = true; bewaarAlles(); opstartBewaren = false;
