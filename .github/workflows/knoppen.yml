@@ -25,3 +25,5 @@ jobs:
           npx playwright install --with-deps chromium
       - name: App testen - gegevens overnemen, gsm en laptop, back-up, pdf, melding en synchroniseren
         run: node test/nieuw.test.cjs
+      - name: Een datum typen op een laptop (jaartal)
+        run: node test/datum-typen.test.cjs

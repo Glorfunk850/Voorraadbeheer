@@ -1315,7 +1315,7 @@ function tekenFormulier() {
       <label class="rij"><span>Plaats</span><select data-vp="${i}" data-vpkies="plaats">${opties(S.instellingen.plaatsen, vp.plaats)}</select></label>
       <div class="rij"><span>Geopend?</span><div class="schakel-groep">${vp.geopend ? `<button class="mini" data-op="${i}">Op</button>` : ''}<button class="schakel" role="switch" aria-checked="${vp.geopend}" data-geopend="${i}" aria-label="Geopend"></button></div></div>
       <div class="rij"><span>Houdbaar tot</span><div class="duo"><input type="date" class="rechtsuit" data-vp="${i}" data-vpkies="datum" value="${vp.datum}" style="width:auto"></div></div>
-      ${vp.datum ? `<div class="rij"><div class="segment" style="justify-self:start" data-vp="${i}">${['THT', 'TGT'].map((t) => `<button class="${vp.type === t ? 'aan' : ''}" data-type="${t}" title="${t === 'THT' ? 'Ten minste houdbaar tot' : 'Te gebruiken tot'}">${t}</button>`).join('')}</div>${houdbaar(vp)}</div>` : ''}
+      <div data-vpdatum="${i}" style="display:contents">${soortRij(vp, i)}</div>
     `).join('')}
     <button class="toevoegen" data-actie="verpakking">+ Voeg verpakking toe</button>`}
     <div class="rij"><span>Minimum bewaken</span><button class="schakel" role="switch" aria-checked="${p.minimumAan}" data-schakel="minimumAan" aria-label="Minimum bewaken"></button></div>
@@ -1385,6 +1385,9 @@ function tekenFormulier() {
   werkAfgeleidBij();
 }
 
+/** De rij met THT/TGT en 'over … dagen' onder een houdbaarheidsdatum (leeg zonder datum). */
+const soortRij = (vp, i) => vp.datum ? `<div class="rij"><div class="segment" style="justify-self:start" data-vp="${i}">${['THT', 'TGT'].map((t) => `<button class="${vp.type === t ? 'aan' : ''}" data-type="${t}" title="${t === 'THT' ? 'Ten minste houdbaar tot' : 'Te gebruiken tot'}">${t}</button>`).join('')}</div>${houdbaar(vp)}</div>` : '';
+
 function houdbaar(v) {
   const n = dagen(v.datum);
   const kleur = n < 0 ? 'rood' : n <= 3 ? 'oranje' : '';
@@ -1430,10 +1433,18 @@ form.addEventListener('input', (e) => {
 });
 form.addEventListener('change', (e) => {
   const t = e.target, p = E.p;
+  // Een datum: niet het hele formulier opnieuw tekenen. Op een laptop typ je dag, maand en jaar in het veld zelf, en de
+  // browser meldt al een 'wijziging' na het eerste cijfer van het jaar (jaar 2); hertekenen zou het veld dan afsluiten.
+  if (t.type === 'date') {
+    if (t.dataset.vpkies) {
+      const vp = p.verpakkingen[t.dataset.vp]; vp.datum = t.value;
+      const rij = form.querySelector(`[data-vpdatum="${t.dataset.vp}"]`); if (rij) rij.innerHTML = soortRij(vp, t.dataset.vp);
+    } else if (t.dataset.veld) p[t.dataset.veld] = t.value;
+    wijzig(); return werkAfgeleidBij();
+  }
   if (t.dataset.kies) p[t.dataset.kies] = t.value;
   else if (t.dataset.vpkies) p.verpakkingen[t.dataset.vp][t.dataset.vpkies] = t.value;
   else if (t.dataset.erbij != null && t.value) p.prijzen[t.value] = '';
-  else if (t.type === 'date' && t.dataset.veld) p[t.dataset.veld] = t.value;
   else return;
   wijzig(); tekenFormulier();
   if (t.dataset.erbij != null) setTimeout(() => form.querySelector(`[data-prijs="${CSS.escape(t.value)}"]`)?.focus(), 0);
@@ -2175,7 +2186,7 @@ function planFormulier(m0) {
       if (t.dataset.pzoek != null) { st.zoek = t.value; tekenLaag(); }
       else if (t.dataset.p === 'tekst') st.tekst = t.value;
     };
-    el.onchange = (e) => { const t = e.target; if (t.dataset.p && t.dataset.p !== 'tekst') { st[t.dataset.p] = t.value; tekenLaag(); } };
+    el.onchange = (e) => { const t = e.target; if (t.dataset.p === 'datum') st.datum = t.value; /* niet hertekenen: zie het productformulier */ else if (t.dataset.p && t.dataset.p !== 'tekst') { st[t.dataset.p] = t.value; tekenLaag(); } };
     el.onclick = async (e) => {
       const b = e.target.closest('button'); if (!b) return;
       if (b.dataset.terug != null) return sluitLaag();
@@ -2949,7 +2960,7 @@ async function meldingZetten(aan) {
 $('#instellingen-knop').addEventListener('click', () => openLaag(instellingenScherm()));
 
 /* ================= opstarten ================= */
-const APP_VERSIE = 114;
+const APP_VERSIE = 115;
 const TABS = ['voorraad', 'boodschappen', 'catalogus', 'recepten', 'planner'];
 function hashVolgen() {
   const h = location.hash.slice(1);
