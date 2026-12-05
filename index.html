@@ -1038,9 +1038,9 @@ function ondergrens(b) {
   return p ? tekortAantal(p, b.groot) : 0;
 }
 const rond3 = (n) => Math.round(n * 1000) / 1000;
-/** Hoeveel er van p op de lijst komt: het aankoopaantal plus wat ontbreekt tot het minimum (grote verpakking: genoeg verpakkingen, minstens 1). */
-const lijstAantal = (p, groot) => groot ? Math.max(1, tekortAantal(p, true)) : rond3((num(p.aankoop) || 1) + tekortAantal(p, false));
-const boodschapStap = (b) => { const p = b.productId && S.producten.find((x) => x.id === b.productId); return b.groot || !p ? 1 : num(p.aankoop) || 1; };
+/** Hoeveel er van p op de lijst komt: wat ontbreekt tot het minimum, minstens 1 (grote verpakking: genoeg verpakkingen). */
+const lijstAantal = (p, groot) => groot ? Math.max(1, tekortAantal(p, true)) : rond3(tekortAantal(p, false) || 1);
+const boodschapStap = () => 1;
 function nieuweBoodschap(p, auto) {
   const groot = p.groot && p.grootNaam;
   return { id: id(), productId: p.id, naam: p.naam + (groot ? ` (${p.grootNaam})` : ''), aantal: lijstAantal(p, !!groot), extra: 0,
@@ -1086,7 +1086,7 @@ function minimumEen(p) {
   if (!tekort && open && open.auto) { S.boodschappen = S.boodschappen.filter((b) => b !== open); return 'weg'; }
   if (open && !groep) open.winkel = lijstWinkel(p);
   if (open && tekort) {
-    // het aantal volgt vanzelf: aankoopaantal + wat ontbreekt, plus wat je zelf meer of minder koos; nooit onder het minimum
+    // het aantal volgt vanzelf: wat ontbreekt tot het minimum, plus wat je zelf meer of minder koos; nooit onder het minimum
     const basis = lijstAantal(p, !!open.groot);
     if (open.extra == null) open.extra = Math.max(0, rond3(num(open.aantal) - basis)); // boodschap van vóór deze versie
     open.aantal = Math.max(rond3(basis + num(open.extra)), ondergrens(open));
@@ -1325,14 +1325,13 @@ function tekenFormulier() {
         <div class="hulp" style="padding-top:8px">${(() => { const leden = groepLeden(p).filter((q) => q.verpakkingen?.length); return `Telt samen: ${leden.map((q) => `${esc(q.merk || 'zonder merk')}${q.grootte ? ' ' + GROOTTE_TEKST[q.grootte] : ''} ${getal(voorraad(q))}`).join(', ')}. Het tekort komt zonder merk op je lijst${(p.minimumTelt || 'alle') !== 'alle' ? ', als ' + GROOTTE_TEKST[p.minimumTelt] + 'e verpakking' : ''}.`; })()}</div>`
         : `<div class="hulp" style="padding-top:8px">Alleen ${esc(p.merk || 'dit product')}${p.grootte ? ' (' + GROOTTE_TEKST[p.grootte] + ')' : ''} telt mee. Een ${p.grootte === 'groot' ? 'kleine' : 'grote'} verpakking telt apart.</div>`}
       <label class="rij"><span>Minimum</span><div class="duo"><input class="rechtsuit" data-veld="minimum" data-afgeleid inputmode="decimal" value="${getal(p.minimum)}"><span class="eenheidje">${esc(p.eenheid)}</span></div></label>
-      ${p.groot && !p.minimumAlleMerken ? '' : `<label class="rij"><span>Aankoopaantal</span><div class="duo"><input class="rechtsuit" data-veld="aankoop" data-afgeleid inputmode="decimal" value="${getal(p.aankoop)}"><span class="eenheidje">${esc(p.eenheid)}</span></div></label>`}
       ${p.minimumAlleMerken ? '' : `<div class="rij"><span>Bijkopen in bulk</span><button class="schakel" role="switch" aria-checked="${p.groot}" data-schakel="groot" aria-label="Bijkopen in een grote verpakking (zak, doos)"></button></div>`}
       ${p.groot && !p.minimumAlleMerken ? `
         <label class="rij"><span>Bulkverpakking</span><input class="rechtsuit" data-veld="grootNaam" data-afgeleid value="${esc(p.grootNaam)}" placeholder="bv. zak à 5 kg"></label>
         <label class="rij"><span>Vult</span><div class="duo"><input class="rechtsuit" data-veld="grootVult" inputmode="decimal" value="${getal(p.grootVult)}"><span class="eenheidje">${esc(p.eenheid)}</span></div></label>` : ''}
       <div class="hulp waarschuwing" id="min-hint"></div>
     ` : ''}
-    <div class="hulp">Staat dit aan en zakt je voorraad onder het minimum, dan komt het product vanzelf op je boodschappenlijst${p.minimumAan && p.groot ? ', als één grote verpakking' : ', met het aankoopaantal'}.</div>
+    <div class="hulp">Staat dit aan en zakt je voorraad onder het minimum, dan komt het product vanzelf op je boodschappenlijst${p.minimumAan && p.groot ? ', als één grote verpakking' : ', met wat er ontbreekt tot het minimum'}.</div>
   </div>
 
   <div class="kaart ${E.dicht.prijs ? 'dicht' : ''}">
@@ -1403,7 +1402,7 @@ function werkAfgeleidBij() {
   const goedkoop = goedkoopste(p);
   document.querySelectorAll('[data-badge]').forEach((b) => (b.hidden = b.dataset.badge !== goedkoop || Object.keys(p.prijzen).length < 2));
   const w = lijstWinkel(p);
-  const k = w ? kost(p, w, p.groot ? 1 : num(p.aankoop) || 1) : null;
+  const k = w ? kost(p, w, p.groot ? 1 : lijstAantal(p, false)) : null;
   zet('#lijstwinkel', w ? `${w}${p.favoriet === w ? ' ★' : ''}${k != null && !p.groot ? ' · ' + euro(k) : ''}` : 'vul een prijs in');
   zet('#lijst-uitleg', p.groot && p.grootNaam ? `${getal(lijstAantal(p, true))} × ${p.grootNaam}${w ? ' bij ' + w : ''}` : `${getal(lijstAantal(p, false))} ${p.eenheid}${w ? ' bij ' + w : ''}`);
   const hint = $('#min-hint');
@@ -1412,7 +1411,7 @@ function werkAfgeleidBij() {
     const stand = E.soort === 'sjabloon' && !p.minimumAlleMerken ? inVoorraad.reduce((s, q) => s + voorraad(q), 0) : minimumStand(p);
     const tekort = inVoorraad.length > 0 && stand < num(p.minimum);
     hint.hidden = !tekort;
-    hint.textContent = tekort ? `Je hebt ${getal(stand)} van de ${getal(p.minimum)} ${p.eenheid}${p.minimumAlleMerken ? ' (alle merken samen)' : ''}. Bij bewaren komt ${p.groot ? getal(Math.max(1, Math.ceil((num(p.minimum) - stand) / (num(p.grootVult) || 1) - 1e-9))) + ' × ' + (p.grootNaam || 'grote verpakking') : getal(rond3((num(p.aankoop) || 1) + num(p.minimum) - stand)) + ' ' + p.eenheid + ` (aankoopaantal ${getal(num(p.aankoop) || 1)} + ${getal(rond3(num(p.minimum) - stand))} die ontbreken)`} op je boodschappenlijst${w ? ' bij ' + w : ''}.` : '';
+    hint.textContent = tekort ? `Je hebt ${getal(stand)} van de ${getal(p.minimum)} ${p.eenheid}${p.minimumAlleMerken ? ' (alle merken samen)' : ''}. Bij bewaren komt ${p.groot ? getal(Math.max(1, Math.ceil((num(p.minimum) - stand) / (num(p.grootVult) || 1) - 1e-9))) + ' × ' + (p.grootNaam || 'grote verpakking') : getal(rond3(num(p.minimum) - stand)) + ' ' + p.eenheid} op je boodschappenlijst${w ? ' bij ' + w : ''}.` : '';
   }
 }
 
@@ -1501,7 +1500,7 @@ form.addEventListener('click', async (e) => {
   } else if (t.dataset.actie === 'lijst') {
     if (!p.naam.trim()) return melding('Vul eerst een naam in');
     const bestaand = S.boodschappen.find((b) => b.productId === p.id && !b.af);
-    if (bestaand) { bestaand.aantal += bestaand.groot ? 1 : num(p.aankoop) || 1; onthoudExtra(bestaand); } else S.boodschappen.push(nieuweBoodschap(p, false));
+    if (bestaand) { bestaand.aantal += 1; onthoudExtra(bestaand); } else S.boodschappen.push(nieuweBoodschap(p, false));
     bewaarAlles(); teken();
     return melding(`${p.naam} staat op je boodschappenlijst${lijstWinkel(p) ? ' bij ' + lijstWinkel(p) : ''}`);
   } else if (t.dataset.actie === 'catalogus') {
@@ -2950,7 +2949,7 @@ async function meldingZetten(aan) {
 $('#instellingen-knop').addEventListener('click', () => openLaag(instellingenScherm()));
 
 /* ================= opstarten ================= */
-const APP_VERSIE = 113;
+const APP_VERSIE = 114;
 const TABS = ['voorraad', 'boodschappen', 'catalogus', 'recepten', 'planner'];
 function hashVolgen() {
   const h = location.hash.slice(1);
