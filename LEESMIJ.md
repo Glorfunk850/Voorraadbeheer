@@ -22,6 +22,8 @@ iconen (installeren), `sync-adres.js` (adres van je synchronisatieserver), de ma
   **voor alle merken samen** (alle groottes, alleen klein of alleen groot). *Bijkopen in bulk*: een zak of doos die
   je thuis over potten verdeelt.
 - **Prijs per winkel**, de goedkoopste winkel en een favoriete winkel (★); voedingswaarden, tags en notities.
+- **Prijzen op de boodschappenlijst**: per boodschap het totaal en de prijs per stuk/kg/l, ook bij zelf getypte
+  boodschappen (op naam gezocht in voorraad en catalogus).
 - **Boodschappen** per winkel, afvinken en **in voorraad zetten**. Per boodschap kies je zelf het aantal (− / +), maar nooit
   minder dan nodig om terug aan het minimum te komen. Een product onder het minimum komt op de lijst met het
   aankoopaantal plus wat ontbreekt tot het minimum. Dat aantal past zich vanzelf aan als de voorraad, het minimum

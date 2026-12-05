@@ -169,6 +169,20 @@ async function main() {
   S = await gegevens(A);
   controle(S.producten.find((p) => p.naam === 'Champignons').verpakkingen.reduce((s, v) => s + v.aantal, 0) === 2, 'product aangepast en bewaard');
 
+  // prijzen op de boodschappenlijst: ook bij zelf getypte boodschappen (op naam uit de catalogus), met prijs per eenheid
+  await A.evaluate(() => {
+    S.catalogus.push({ id: 'tst-rijst', naam: 'Testrijst', merk: '', categorie: '', eenheid: 'pak', inhoud: 1, inhoudEenheid: 'kg', prijzen: { Aldi: 1.5, Colruyt: 1.8 }, prijsPer: 'pak' });
+    S.catalogus.push({ id: 'tst-kaas', naam: 'Testkaas', merk: '', categorie: '', eenheid: 'stuks', inhoud: 500, inhoudEenheid: 'g', prijzen: { Colruyt: 12 }, prijsPer: 'kg' });
+    ui.tab = 'boodschappen'; teken();
+  });
+  for (const t of ['3 testrijst', '250 g testkaas']) { await A.fill('#vrij-tekst', t); await A.press('#vrij-tekst', 'Enter'); await A.waitForTimeout(150); }
+  const rijPrijs = (n) => A.locator('.boodschap', { hasText: n }).first().innerText().then((t) => t.replace(/\s+/g, ' '));
+  let tekstRij = await rijPrijs('testrijst');
+  controle(/Aldi/.test(tekstRij) && /€ 4,50/.test(tekstRij) && /€ 1,50\/pak/.test(tekstRij), `zelf getypte boodschap: goedkoopste winkel, totaal en prijs per pak (${tekstRij})`);
+  tekstRij = await rijPrijs('testkaas');
+  controle(/€ 3,00/.test(tekstRij) && /€ 12,00\/kg/.test(tekstRij), `250 g aan € 12/kg = € 3,00 (${tekstRij})`);
+  await A.evaluate(() => { S.boodschappen = S.boodschappen.filter((b) => !/^test/.test(b.naam)); S.catalogus = S.catalogus.filter((c) => !c.id.startsWith('tst-')); ui.tab = 'voorraad'; bewaarAlles(); teken(); });
+
   // ---------- 3. scherm ----------
   for (const tab of ['voorraad', 'boodschappen', 'catalogus', 'recepten', 'planner']) {
     await A.click(`[data-tab="${tab}"]`); await A.waitForTimeout(150);

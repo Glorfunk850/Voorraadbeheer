@@ -178,7 +178,9 @@ button { cursor: pointer; }
 .teller input { width: 4.2em !important; flex: none; border: 0; background: none; text-align: center; font: inherit; font-variant-numeric: tabular-nums; padding: 4px 0; color: inherit; }
 .boodschap.met-teller { grid-template-columns: 30px minmax(0,1fr) auto; grid-template-areas: 'vink info prijs' '. teller teller'; row-gap: 4px; }
 .boodschap.met-teller > .vink { grid-area: vink; } .boodschap.met-teller > .info { grid-area: info; } .boodschap.met-teller > .prijs { grid-area: prijs; } .boodschap.met-teller > .teller { grid-area: teller; }
-.boodschap .prijs { font-variant-numeric: tabular-nums; font-size: .88rem; color: var(--stil); text-align: right; }
+.boodschap .prijs { font-variant-numeric: tabular-nums; font-size: .88rem; color: var(--stil); text-align: right; display: flex; flex-direction: column; align-items: flex-end; gap: 1px; }
+.boodschap .prijs b { font-weight: 600; color: var(--tekst); }
+.boodschap .prijs small { font-size: .74rem; }
 .invoer { display: flex; gap: 8px; }
 .invoer input { flex: 1; min-width: 0; border: 0; background: var(--kaart); border-radius: 12px; padding: 10px 14px; box-shadow: var(--schaduw); }
 .invoer button { border: 0; border-radius: 12px; background: var(--accent); color: var(--kaart); width: 44px; font-size: 1.3rem; }
@@ -1084,10 +1086,43 @@ function controleerMinimum(p) {
   S.boodschappen = S.boodschappen.filter((b) => !(b.auto && !b.af && b.productId === p.id && b.groepSleutel && (!p.minimumAlleMerken || !p.minimumAan || b.groepSleutel !== groepSleutel(p))));
   return minimumEen(p);
 }
+/** Kost van `aantal` in `eenheid` (die van de boodschap) bij een winkel; null als dat niet om te rekenen is. */
+function kostIn(p, winkel, aantal, eenheid) {
+  if (!eenheid || eenheid === p.eenheid) return kost(p, winkel, aantal);
+  const prijs = num(p.prijzen?.[winkel]); if (!prijs) return null;
+  const massa = (e) => ['g', 'kg'].includes(e) ? 'm' : ['ml', 'l'].includes(e) ? 'v' : '';
+  if (!massa(eenheid) && !massa(p.eenheid)) return kost(p, winkel, aantal); // stuks, fles, pak…: telt als verpakkingen
+  const b = massa(eenheid) ? naarBasis(aantal, eenheid, p) : null;
+  if (b == null) return null;
+  if (p.prijsPer === 'kg' || p.prijsPer === 'l') return massa(eenheid) === massa(p.prijsPer) ? (prijs * b) / 1000 : null;
+  const per = naarBasis(1, p.eenheid, p); // één verpakking in g of ml
+  return per && massa(p.inhoudEenheid) === massa(eenheid) ? (prijs * b) / per : null;
+}
+/** Waar de prijs van een boodschap vandaan komt: het product, het goedkoopste merk (elk merk), of op naam uit voorraad of catalogus. */
+function prijsBron(b) {
+  if (b.groot) return null;
+  const metPrijs = (x) => x && Object.values(x.prijzen || {}).some((v) => num(v) > 0);
+  const p = b.productId && S.producten.find((x) => x.id === b.productId);
+  const goedkoopsteVan = (lijst, winkel) => lijst.map((x) => { const w = winkel && num(x.prijzen?.[winkel]) ? winkel : lijstWinkel(x); return { p: x, w, k: w ? kostIn(x, w, 1, x.eenheid) : null }; })
+    .filter((x) => x.w && x.k != null).sort((a, c) => a.k - c.k)[0] || null;
+  if (b.alleMerken && p) return goedkoopsteVan(groepLeden(p).filter(metPrijs), b.winkel);
+  if (p) { const w = b.winkel && num(p.prijzen?.[b.winkel]) ? b.winkel : lijstWinkel(p); return w ? { p, w } : null; }
+  // zelf getypte boodschap: een product of sjabloon met dezelfde naam en een prijs
+  const kandidaten = [...S.producten, ...S.catalogus].filter((x) => zelfdeNaam(x, b) && metPrijs(x));
+  return goedkoopsteVan(kandidaten.filter((x) => !b.winkel || num(x.prijzen?.[b.winkel])), b.winkel) || goedkoopsteVan(kandidaten, '');
+}
+/** De winkel waar een boodschap op de lijst staat (een zelf getypte boodschap: waar ze het goedkoopst is). */
+const boodschapWinkel = (b) => b.winkel || prijsBron(b)?.w || '';
 function boodschapPrijs(b) {
-  const p = S.producten.find((x) => x.id === b.productId);
-  if (!p || b.groot || !b.winkel) return null;
-  return kost(p, b.winkel, b.aantal);
+  const bron = prijsBron(b); if (!bron) return null;
+  return kostIn(bron.p, bron.w, num(b.aantal), b.eenheid);
+}
+/** Prijs per stuk, kg of l van een boodschap, bv. "€ 0,79/stuk". */
+function eenheidsPrijs(b) {
+  const bron = prijsBron(b); if (!bron) return '';
+  const prijs = num(bron.p.prijzen?.[bron.w]); if (!prijs) return '';
+  const per = bron.p.prijsPer || bron.p.eenheid || 'stuks';
+  return `${euro(prijs)}/${per === 'stuks' ? 'stuk' : per}`;
 }
 
 /* ---------- melding & bevestigen ---------- */
@@ -1173,9 +1208,9 @@ function tekenVoorraad() {
 
 function tekenBoodschappen() {
   $('#hoofdtitel').textContent = 'Boodschappen';
-  const winkels = [...new Set(S.boodschappen.map((b) => b.winkel || 'Zonder winkel'))].sort();
+  const winkels = [...new Set(S.boodschappen.map((b) => boodschapWinkel(b) || 'Zonder winkel'))].sort();
   if (ui.winkelfilter !== 'Alles' && !winkels.includes(ui.winkelfilter)) ui.winkelfilter = 'Alles';
-  const lijst = S.boodschappen.filter((b) => ui.winkelfilter === 'Alles' || (b.winkel || 'Zonder winkel') === ui.winkelfilter)
+  const lijst = S.boodschappen.filter((b) => ui.winkelfilter === 'Alles' || (boodschapWinkel(b) || 'Zonder winkel') === ui.winkelfilter)
     .sort((a, b) => a.af - b.af || a.naam.localeCompare(b.naam));
   const totaal = lijst.filter((b) => !b.af).reduce((s, b) => s + (boodschapPrijs(b) || 0), 0);
   const af = S.boodschappen.filter((b) => b.af).length;
@@ -1184,11 +1219,11 @@ function tekenBoodschappen() {
     <form class="invoer" id="vrij"><input id="vrij-tekst" placeholder="bv. 2 l melk of brood" autocomplete="off" aria-label="Boodschap toevoegen"><button aria-label="Toevoegen">+</button></form>
     ${winkels.length > 1 ? `<div class="chips">${['Alles', ...winkels].map((w) => `<button class="chip ${ui.winkelfilter === w ? 'aan' : ''}" data-winkel="${esc(w)}">${esc(w)}</button>`).join('')}</div>` : ''}
     <div class="kaart">${lijst.length ? lijst.map((b) => {
-      const pr = boodschapPrijs(b);
+      const pr = boodschapPrijs(b), ep = eenheidsPrijs(b);
       const teller = b.af ? '' : `<div class="teller"><button data-min="${b.id}" aria-label="Minder">−</button><input data-aantal="${b.id}" inputmode="decimal" value="${String(Math.round(num(b.aantal) * 1000) / 1000).replace('.', ',')}" aria-label="Aantal ${esc(b.naam)}"><button data-plus="${b.id}" aria-label="Meer">+</button><small class="zacht">${esc(b.eenheid)}</small></div>`;
       return `<div class="boodschap ${b.af ? 'af' : 'met-teller'}"><button class="vink ${b.af ? 'aan' : ''}" data-vink="${b.id}" aria-label="Afvinken">${b.af ? '✓' : ''}</button>
-        <button class="info" data-boodschap="${b.id}"><span>${esc(b.naam)}${b.grootte ? ` <span class="grootte">${GROOTTE_TEKST[b.grootte] || esc(b.grootte)}</span>` : ''}</span><small>${[b.af ? getal(b.aantal) + ' ' + esc(b.eenheid) : '', b.alleMerken ? 'elk merk' : esc(b.merk ?? S.producten.find((x) => x.id === b.productId)?.merk ?? ''), esc(b.winkel || ''), b.auto ? 'onder minimum' : ''].filter(Boolean).join(' · ')}</small></button>
-        <span class="prijs">${pr != null ? euro(pr) : b.productId && !b.groot ? 'geen prijs' : ''}</span>${teller}</div>`;
+        <button class="info" data-boodschap="${b.id}"><span>${esc(b.naam)}${b.grootte ? ` <span class="grootte">${GROOTTE_TEKST[b.grootte] || esc(b.grootte)}</span>` : ''}</span><small>${[b.af ? getal(b.aantal) + ' ' + esc(b.eenheid) : '', b.alleMerken ? 'elk merk' : esc(b.merk ?? S.producten.find((x) => x.id === b.productId)?.merk ?? ''), esc(boodschapWinkel(b)), b.auto ? 'onder minimum' : ''].filter(Boolean).join(' · ')}</small></button>
+        <span class="prijs">${pr != null ? `<b>${euro(pr)}</b>` : ep ? '' : b.productId && !b.groot ? 'geen prijs' : ''}${ep && (pr == null || num(b.aantal) !== 1 || !/^stuk/.test(b.eenheid)) ? `<small>${ep}</small>` : ''}</span>${teller}</div>`;
     }).join('') : '<div class="leeg">Je lijst is leeg. Producten onder hun minimum komen hier vanzelf.</div>'}</div>
     ${af ? `<button class="breed" id="invoorraad">Afgevinkt in voorraad zetten (${af})</button>` : ''}
     ${lijst.length ? '<div class="hulp" style="padding:0 6px">Tik op een naam om het product te openen. Met − en + of door het getal te typen kies je zelf hoeveel je koopt; onder wat het minimum vraagt kan niet. Een boodschap zonder product verdwijnt bij in voorraad zetten.</div>' : ''}`;
@@ -2900,7 +2935,7 @@ async function meldingZetten(aan) {
 $('#instellingen-knop').addEventListener('click', () => openLaag(instellingenScherm()));
 
 /* ================= opstarten ================= */
-const APP_VERSIE = 111;
+const APP_VERSIE = 112;
 const TABS = ['voorraad', 'boodschappen', 'catalogus', 'recepten', 'planner'];
 function hashVolgen() {
   const h = location.hash.slice(1);
