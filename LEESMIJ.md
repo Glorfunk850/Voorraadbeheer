@@ -22,7 +22,8 @@ iconen (installeren), `sync-adres.js` (adres van je synchronisatieserver), de ma
   **voor alle merken samen** (alle groottes, alleen klein of alleen groot). *Bijkopen in bulk*: een zak of doos die
   je thuis over potten verdeelt.
 - **Prijs per winkel**, de goedkoopste winkel en een favoriete winkel (★); voedingswaarden, tags en notities.
-- **Boodschappen** per winkel, afvinken en **in voorraad zetten**.
+- **Boodschappen** per winkel, afvinken en **in voorraad zetten**. Per boodschap kies je zelf het aantal (− / +), maar nooit
+  minder dan nodig om terug aan het minimum te komen.
 - **Catalogus**: sjablonen per merk, grootte en inhoud. Een sjabloon heeft **hetzelfde minimum** als het product in je voorraad: pas je het
   aan in de catalogus of in de voorraad, dan verandert de andere kant mee. Een sjabloon bewerken (ook de naam) of met **+ Voorraad** in
   je voorraad zetten. Een naam wijzigen in de voorraad of de catalogus past de andere kant mee aan, zonder dubbels.
