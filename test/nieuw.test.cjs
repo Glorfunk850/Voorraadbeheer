@@ -183,6 +183,20 @@ async function main() {
   controle(/€ 3,00/.test(tekstRij) && /€ 12,00\/kg/.test(tekstRij), `250 g aan € 12/kg = € 3,00 (${tekstRij})`);
   await A.evaluate(() => { S.boodschappen = S.boodschappen.filter((b) => !/^test/.test(b.naam)); S.catalogus = S.catalogus.filter((c) => !c.id.startsWith('tst-')); ui.tab = 'voorraad'; bewaarAlles(); teken(); });
 
+  // geen dubbels: een merk met een eigen minimum en hetzelfde product met een minimum voor elk merk geven één regel
+  const dubbel = await A.evaluate(() => {
+    const maak = (x) => ({ ...leegProduct(), id: id(), naam: 'Testananas', eenheid: 'blik', grootte: 'groot', verpakkingen: [], minimumAan: true, minimum: 2, ...x });
+    const eigen = maak({ merk: 'Everyday' }), groep = maak({ merk: 'Del Monte', minimumAlleMerken: true, minimumTelt: 'groot' });
+    S.producten.push(eigen); controleerMinimum(eigen); // eerst het merk met een eigen minimum
+    S.producten.push(groep); controleerMinimum(groep);
+    controleerMinimum(eigen); // opnieuw nakijken mag hem niet terugzetten
+    const regels = S.boodschappen.filter((b) => b.naam.startsWith('Testananas') && !b.af);
+    const uit = regels.map((b) => (b.alleMerken ? 'elk merk' : b.merk)).join('|');
+    S.producten = S.producten.filter((p) => p.naam !== 'Testananas'); S.boodschappen = S.boodschappen.filter((b) => !b.naam.startsWith('Testananas')); bewaarAlles();
+    return uit;
+  });
+  controle(dubbel === 'elk merk', `één regel "elk merk" in plaats van een dubbel (${dubbel})`);
+
   // ---------- 3. scherm ----------
   for (const tab of ['voorraad', 'boodschappen', 'catalogus', 'recepten', 'planner']) {
     await A.click(`[data-tab="${tab}"]`); await A.waitForTimeout(150);

@@ -1063,10 +1063,25 @@ function groepBoodschap(p) {
   return { id: id(), productId: p.id, groepSleutel: groepSleutel(p), naam: p.naam, aantal: lijstAantal(p, false), extra: 0, eenheid: p.eenheid,
     grootte: telt === 'alle' ? '' : telt, alleMerken: true, groot: false, winkel: beste ? lijstWinkel(beste) : '', af: false, auto: true };
 }
+/** Een open "elk merk"-boodschap van een ander product waar p al in meetelt (zelfde naam, grootte die meetelt). */
+function dekkendeGroep(p) {
+  return S.boodschappen.find((b) => {
+    if (b.af || !b.groepSleutel || b.productId === p.id) return false;
+    const g = S.producten.find((x) => x.id === b.productId);
+    return g && g.minimumAan && g.minimumAlleMerken && b.groepSleutel === groepSleutel(g) && groepLeden(g).some((q) => q.id === p.id);
+  });
+}
+/** Automatische boodschappen van losse merken weghalen als een "elk merk"-boodschap ze al dekt: één regel per product. */
+function losseMerkenWeg(leden) {
+  const ids = new Set(leden.map((q) => q.id));
+  S.boodschappen = S.boodschappen.filter((b) => !(b.auto && !b.af && !b.groepSleutel && ids.has(b.productId)));
+}
 function minimumEen(p) {
   const groep = !!(p.minimumAan && p.minimumAlleMerken);
+  if (!groep && dekkendeGroep(p)) { losseMerkenWeg([p]); return ''; } // staat al op de lijst als "elk merk"
   const open = S.boodschappen.find((b) => !b.af && (groep ? b.groepSleutel === groepSleutel(p) : b.productId === p.id && !b.groepSleutel));
   const tekort = p.minimumAan && minimumStand(p) < num(p.minimum);
+  if (groep && tekort) losseMerkenWeg(groepLeden(p));
   if (tekort && !open) { S.boodschappen.push(groep ? groepBoodschap(p) : nieuweBoodschap(p, true)); return 'toegevoegd'; }
   if (!tekort && open && open.auto) { S.boodschappen = S.boodschappen.filter((b) => b !== open); return 'weg'; }
   if (open && !groep) open.winkel = lijstWinkel(p);
@@ -2935,7 +2950,7 @@ async function meldingZetten(aan) {
 $('#instellingen-knop').addEventListener('click', () => openLaag(instellingenScherm()));
 
 /* ================= opstarten ================= */
-const APP_VERSIE = 112;
+const APP_VERSIE = 113;
 const TABS = ['voorraad', 'boodschappen', 'catalogus', 'recepten', 'planner'];
 function hashVolgen() {
   const h = location.hash.slice(1);
