@@ -12,14 +12,14 @@ iconen (installeren), `sync-adres.js` (adres van je synchronisatieserver), de ma
 ## Wat de app doet
 
 - **Voorraad** per categorie, met bovenaan wat binnenkort op moet en wat geopend is. Zoeken op naam, merk, plaats of tag.
-- **Product** in kaarten: naam, merk, verpakking **klein** of **groot**, eenheid en inhoud, categorie, barcode;
+- **Product** in kaarten: naam, merk, verpakking **klein**, **middelgroot** of **groot**, eenheid en inhoud, categorie, barcode;
   per verpakking de plaats, *geopend* (telt als opgebruikt) en de houdbaarheid (THT of TGT).
   Bij een nieuw product verschijnen tijdens het typen de passende producten uit de catalogus.
   Voeg je een product toe dat al in je voorraad staat (zelfde naam, merk, grootte en eenheid), dan komt het er als
   extra verpakking bij, ook met een andere houdbaarheid: één product met het juiste aantal. Bestaande dubbels worden bij
   het opstarten samengevoegd. Een nieuw product dat nog niet in de catalogus staat, komt er vanzelf in.
 - **Minimum**: zakt de voorraad eronder, dan komt het product vanzelf op de boodschappenlijst. Per merk, of
-  **voor alle merken samen** (alle groottes, alleen klein of alleen groot). *Bijkopen in bulk*: een zak of doos die
+  **voor alle merken samen** (alle groottes, alleen klein, alleen middelgroot of alleen groot). *Bijkopen in bulk*: een zak of doos die
   je thuis over potten verdeelt.
 - **Prijs per winkel**, de goedkoopste winkel en een favoriete winkel (★); voedingswaarden, tags en notities.
 - **Prijzen op de boodschappenlijst**: per boodschap het totaal en de prijs per stuk/kg/l, ook bij zelf getypte
