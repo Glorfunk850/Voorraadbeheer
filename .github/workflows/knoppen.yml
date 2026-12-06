@@ -27,3 +27,5 @@ jobs:
         run: node test/nieuw.test.cjs
       - name: Een datum typen op een laptop (jaartal)
         run: node test/datum-typen.test.cjs
+      - name: Recept van een website ophalen
+        run: node test/website.test.cjs
