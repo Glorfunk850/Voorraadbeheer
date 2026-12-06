@@ -860,7 +860,7 @@ function vanApp(g) {
     eenheden: lijst(ai.eenheden, st.eenheden), maaltijden: lijst(ai.maaltijden, st.maaltijden), soorten: lijst(ai.recept_soorten, st.soorten) };
   erbij(inst.eenheden, 'stuks'); erbij(inst.categorieen, 'Zonder categorie');
   const nid = (sleutel) => (sleutel != null && sleutel !== '' ? 'o' + String(sleutel).replace(/[^\w-]/g, '').slice(0, 40) : Math.random().toString(36).slice(2, 10));
-  const maat = (x) => (x && (x.verpakking === 'klein' || x.verpakking === 'groot') ? x.verpakking : '');
+  const maat = (x) => (x && ['klein', 'middel', 'groot'].includes(x.verpakking) ? x.verpakking : '');
   const datum = (d) => (/^\d{4}-\d{2}-\d{2}/.test(d || '') ? String(d).slice(0, 10) : '');
   const catalogus0 = Array.isArray(g.catalogus) ? g.catalogus.filter((c) => c && String(c.naam || '').trim()) : [];
   const catVan = new Map(catalogus0.map((c) => [sl(c.naam), c]));
@@ -913,7 +913,7 @@ function vanApp(g) {
   }
   // minimum voor alle merken samen (in de app: bij het product in de catalogus, per grootte)
   for (const c of catalogus0) {
-    for (const [veld, telt] of [['minimum', 'alle'], ['minimum_klein', 'klein'], ['minimum_groot', 'groot']]) {
+    for (const [veld, telt] of [['minimum', 'alle'], ['minimum_klein', 'klein'], ['minimum_middel', 'middel'], ['minimum_groot', 'groot']]) {
       const m = +c[veld]; if (!(m > 0)) continue;
       const kand = producten.filter((p) => sl(p.naam) === sl(c.naam) && (telt === 'alle' || p.grootte === telt));
       let doel = kand.find((p) => !p.minimumAan) || kand.find((p) => !p.minimumAlleMerken);
@@ -1047,7 +1047,9 @@ function nieuweBoodschap(p, auto) {
     eenheid: groot ? 'grote verpakking' : p.eenheid, groot: !!groot, grootte: p.grootte || '', merk: p.merk || '', winkel: lijstWinkel(p), af: false, auto };
 }
 const zelfdeNaam = (a, b) => String(a.naam || '').trim().toLowerCase() === String(b.naam || '').trim().toLowerCase();
-const GROOTTE_TEKST = { klein: 'klein', groot: 'groot' };
+const GROOTTE_TEKST = { klein: 'klein', middel: 'middelgroot', groot: 'groot' };
+/** "een kleine verpakking", "een middelgrote verpakking", "een grote verpakking" */
+const GROOTTE_BN = { klein: 'kleine', middel: 'middelgrote', groot: 'grote' };
 /** De producten die samen tellen voor het minimum van p (p zelf in de vorm die nu bewerkt wordt). */
 function groepLeden(p) {
   if (!p.minimumAlleMerken) return [p];
@@ -1295,7 +1297,7 @@ function tekenFormulier() {
     <label class="rij"><span>Naam</span><input id="f-naam" data-veld="naam" value="${esc(p.naam)}" placeholder="${E.nieuw ? 'Typ om te zoeken in de catalogus' : 'bv. Spaghetti'}" autocomplete="off" autocorrect="off" enterkeyhint="next"></label>
     ${E.nieuw ? '<div id="suggesties"></div>' : ''}
     <label class="rij"><span>Merk</span><input data-veld="merk" value="${esc(p.merk)}" placeholder="mag leeg"></label>
-    <div class="rij"><span>Verpakking</span><div class="segment">${[['', 'Niet opgegeven'], ['klein', 'Klein'], ['groot', 'Groot']].map(([k, t]) => `<button class="${(p.grootte || '') === k ? 'aan' : ''}" data-grootte="${k}">${t}</button>`).join('')}</div></div>
+    <div class="rij"><span>Verpakking</span><div class="segment">${[['', 'Niet opgegeven'], ['klein', 'Klein'], ['middel', 'Middel'], ['groot', 'Groot']].map(([k, t]) => `<button class="${(p.grootte || '') === k ? 'aan' : ''}" data-grootte="${k}">${t}</button>`).join('')}</div></div>
     <div class="rij"><span>Hoeveelheid</span><div class="teller"><output id="f-aantal">${getal(aantal)} ${esc(p.eenheid)}</output><div class="knoppen"><button class="rond" data-actie="min" aria-label="Minder">−</button><button class="rond" data-actie="plus" aria-label="Meer">+</button></div></div></div>
     <label class="rij"><span>Eenheid</span><select data-kies="eenheid">${opties(S.instellingen.eenheden, p.eenheid)}</select></label>
     ${['g', 'kg', 'ml', 'l'].includes(p.eenheid) ? '' : `<div class="rij"><span>Inhoud per ${esc(p.eenheid)}</span><div class="duo"><input class="rechtsuit" data-veld="inhoud" inputmode="decimal" value="${esc(p.inhoud)}" placeholder="bv. 500"><select data-kies="inhoudEenheid">${opties(INHOUDEENHEDEN, p.inhoudEenheid)}</select></div></div>`}
@@ -1321,9 +1323,9 @@ function tekenFormulier() {
     <div class="rij"><span>Minimum bewaken</span><button class="schakel" role="switch" aria-checked="${p.minimumAan}" data-schakel="minimumAan" aria-label="Minimum bewaken"></button></div>
     ${p.minimumAan ? `
       <div class="rij"><span>Alle merken samen</span><button class="schakel" role="switch" aria-checked="${!!p.minimumAlleMerken}" data-schakel="minimumAlleMerken" aria-label="Minimum voor alle merken samen"></button></div>
-      ${p.minimumAlleMerken ? `<div class="rij"><span>Wat telt mee</span><div class="segment">${[['alle', 'Alle groottes'], ['klein', 'Alleen klein'], ['groot', 'Alleen groot']].map(([k, t]) => `<button class="${(p.minimumTelt || 'alle') === k ? 'aan' : ''}" data-telt="${k}">${t}</button>`).join('')}</div></div>
-        <div class="hulp" style="padding-top:8px">${(() => { const leden = groepLeden(p).filter((q) => q.verpakkingen?.length); return `Telt samen: ${leden.map((q) => `${esc(q.merk || 'zonder merk')}${q.grootte ? ' ' + GROOTTE_TEKST[q.grootte] : ''} ${getal(voorraad(q))}`).join(', ')}. Het tekort komt zonder merk op je lijst${(p.minimumTelt || 'alle') !== 'alle' ? ', als ' + GROOTTE_TEKST[p.minimumTelt] + 'e verpakking' : ''}.`; })()}</div>`
-        : `<div class="hulp" style="padding-top:8px">Alleen ${esc(p.merk || 'dit product')}${p.grootte ? ' (' + GROOTTE_TEKST[p.grootte] + ')' : ''} telt mee. Een ${p.grootte === 'groot' ? 'kleine' : 'grote'} verpakking telt apart.</div>`}
+      ${p.minimumAlleMerken ? `<div class="rij"><span>Wat telt mee</span><div class="segment">${[['alle', 'Alle'], ['klein', 'Klein'], ['middel', 'Middel'], ['groot', 'Groot']].map(([k, t]) => `<button class="${(p.minimumTelt || 'alle') === k ? 'aan' : ''}" data-telt="${k}">${t}</button>`).join('')}</div></div>
+        <div class="hulp" style="padding-top:8px">${(() => { const leden = groepLeden(p).filter((q) => q.verpakkingen?.length); return `Telt samen: ${leden.map((q) => `${esc(q.merk || 'zonder merk')}${q.grootte ? ' ' + GROOTTE_TEKST[q.grootte] : ''} ${getal(voorraad(q))}`).join(', ')}. Het tekort komt zonder merk op je lijst${(p.minimumTelt || 'alle') !== 'alle' ? ', als ' + GROOTTE_BN[p.minimumTelt] + ' verpakking' : ''}.`; })()}</div>`
+        : `<div class="hulp" style="padding-top:8px">Alleen ${esc(p.merk || 'dit product')}${p.grootte ? ' (' + GROOTTE_TEKST[p.grootte] + ')' : ''} telt mee. Een ${Object.keys(GROOTTE_BN).filter((k) => k !== p.grootte).map((k) => GROOTTE_BN[k]).join(p.grootte ? ' of ' : ', ').replace(/, (?=[^,]*$)/, ' of ')} verpakking telt apart.</div>`}
       <label class="rij"><span>Minimum</span><div class="duo"><input class="rechtsuit" data-veld="minimum" data-afgeleid inputmode="decimal" value="${getal(p.minimum)}"><span class="eenheidje">${esc(p.eenheid)}</span></div></label>
       ${p.minimumAlleMerken ? '' : `<div class="rij"><span>Bijkopen in bulk</span><button class="schakel" role="switch" aria-checked="${p.groot}" data-schakel="groot" aria-label="Bijkopen in een grote verpakking (zak, doos)"></button></div>`}
       ${p.groot && !p.minimumAlleMerken ? `
@@ -2960,7 +2962,7 @@ async function meldingZetten(aan) {
 $('#instellingen-knop').addEventListener('click', () => openLaag(instellingenScherm()));
 
 /* ================= opstarten ================= */
-const APP_VERSIE = 115;
+const APP_VERSIE = 116;
 const TABS = ['voorraad', 'boodschappen', 'catalogus', 'recepten', 'planner'];
 function hashVolgen() {
   const h = location.hash.slice(1);
