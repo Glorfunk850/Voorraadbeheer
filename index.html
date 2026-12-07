@@ -1810,7 +1810,9 @@ const BIJWOORDEN = new Set(['vers', 'verse', 'versgemalen', 'vers gemalen', 'gem
   'middelgroot', 'middelgrote', 'groot', 'grote', 'klein', 'kleine', 'biologisch', 'biologische', 'bio', 'een', 'beetje', 'wat']);
 const kern = (s) => norm(s).replace(/\([^)]*\)/g, ' ').split(',')[0].replace(/\bnaar smaak\b/g, ' ')
   .split(/\s+/).filter((w) => w && !BIJWOORDEN.has(w)).join(' ');
-const isAltijd = (naam) => ALTIJD.includes(kern(naam));
+// "zout en peper", "peper & zout", "zout/peper": twee ingrediënten op één regel
+const delen = (naam) => kern(naam).split(/\s+(?:en|of)\s+|\s*[&\/+]\s*/).map((d) => d.trim()).filter(Boolean);
+const isAltijd = (naam) => { const d = delen(naam); return d.length > 0 && d.every((x) => ALTIJD.includes(x)); };
 const DAGEN = ['maandag', 'dinsdag', 'woensdag', 'donderdag', 'vrijdag', 'zaterdag', 'zondag'];
 const norm = (s) => String(s || '').toLowerCase().trim();
 const isPak = (e) => !['g', 'kg', 'ml', 'l'].includes(e);
@@ -1822,11 +1824,11 @@ const receptVan = (m) => (m && m.recept_id ? S.recepten.find((r) => r.id === m.r
 const planTitel = (m) => receptVan(m)?.titel || m.tekst || 'Maaltijd';
 
 /* --- ingrediënten tegenover de voorraad --- */
-function zoekProduct(naam) {
+function zoekProduct(naam, exact) {
   const beste = (kand) => kand.sort((a, b) => beschikbaar(b) - beschikbaar(a))[0] || null;
   const past = (n) => (p) => { const pn = norm(p.naam); return pn === n || pn.split(/\s+/).includes(n) || n.split(/\s+/).includes(pn) || pn.startsWith(n + ' '); };
   const n = norm(naam); if (!n) return null;
-  let p = beste(S.producten.filter(past(n))); if (p) return p;
+  let p = beste(S.producten.filter(past(n))); if (p || exact) return p;
   // zonder "versgemalen", "(naar smaak)", ... nog eens proberen
   const k = kern(naam); if (!k) return null;
   if (k !== n) { p = beste(S.producten.filter(past(k))); if (p) return p; }
@@ -1848,6 +1850,13 @@ function nodig(ing, factor, p) { // in de eenheid van het product; null = niet o
   return ib ? b / ib : null;
 }
 function staat(ing, factor) {
+  const d = delen(ing.naam);
+  if (d.length > 1 && !zoekProduct(ing.naam, true)) { // elk deel apart bekijken
+    const st = d.map((x) => ({ x, st: staat({ ...ing, naam: x }, factor) }));
+    const slecht = st.find(({ st }) => st.s !== 'ok');
+    if (slecht) return { ...slecht.st, p: undefined, tekst: `${slecht.x}: ${slecht.st.tekst}` };
+    return { s: 'ok', altijd: st.every(({ st }) => st.altijd), tekst: st.map(({ x, st }) => (st.p && st.tekst.includes(':') ? st.tekst : `${x}: ${st.tekst}`)).join(' · ') };
+  }
   const p = zoekProduct(ing.naam);
   if (isAltijd(ing.naam) && (!p || beschikbaar(p) <= 0)) return { s: 'ok', tekst: 'altijd in huis', altijd: true };
   if (!p) return { s: 'nee', tekst: 'niet in je voorraad' };
@@ -1910,7 +1919,8 @@ async function koken(r, factor, planId) {
 /* --- wat ontbreekt naar de boodschappenlijst --- */
 function tekorten(maaltijden) {
   const perProduct = new Map(), vrij = new Map();
-  for (const { r, factor } of maaltijden) for (const ing of r.ingredienten) {
+  const apart = (ing) => { const d = delen(ing.naam); return d.length > 1 && !zoekProduct(ing.naam, true) ? d.map((x) => ({ ...ing, naam: x })) : [ing]; };
+  for (const { r, factor } of maaltijden) for (const ing of r.ingredienten.flatMap(apart)) {
     if (isAltijd(ing.naam) || !ing.naam.trim()) continue;
     const p = zoekProduct(ing.naam);
     if (!p) {
