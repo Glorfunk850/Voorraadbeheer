@@ -1804,6 +1804,15 @@ document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('#slu
 /* ================= recepten & planner ================= */
 const RECEPT_EENHEDEN = ['', 'g', 'kg', 'ml', 'cl', 'dl', 'l', 'el', 'tl', 'stuks', 'teen', 'snuf', 'blik', 'pak', 'zak', 'pot', 'fles', 'takje', 'bos', 'kopje', 'plak', 'scheut', 'handvol', 'blad'];
 const ALTIJD = ['zout', 'peper', 'water'];
+// woorden die iets over het ingrediënt zeggen, maar niet welk product het is ("versgemalen peper" → "peper")
+const BIJWOORDEN = new Set(['vers', 'verse', 'versgemalen', 'vers gemalen', 'gemalen', 'fijngemalen', 'grof', 'grove', 'grofgemalen', 'fijn', 'fijne',
+  'gedroogd', 'gedroogde', 'gehakte', 'fijngehakt', 'fijngehakte', 'gesneden', 'geraspt', 'geraspte', 'gekookt', 'gekookte',
+  'middelgroot', 'middelgrote', 'groot', 'grote', 'klein', 'kleine', 'biologisch', 'biologische', 'bio', 'een', 'beetje', 'wat']);
+const kern = (s) => norm(s).replace(/\([^)]*\)/g, ' ').split(',')[0].replace(/\bnaar smaak\b/g, ' ')
+  .split(/\s+/).filter((w) => w && !BIJWOORDEN.has(w)).join(' ');
+// "zout en peper", "peper & zout", "zout/peper": twee ingrediënten op één regel
+const delen = (naam) => kern(naam).split(/\s+(?:en|of)\s+|\s*[&\/+]\s*/).map((d) => d.trim()).filter(Boolean);
+const isAltijd = (naam) => { const d = delen(naam); return d.length > 0 && d.every((x) => ALTIJD.includes(x)); };
 const DAGEN = ['maandag', 'dinsdag', 'woensdag', 'donderdag', 'vrijdag', 'zaterdag', 'zondag'];
 const norm = (s) => String(s || '').toLowerCase().trim();
 const isPak = (e) => !['g', 'kg', 'ml', 'l'].includes(e);
@@ -1815,10 +1824,17 @@ const receptVan = (m) => (m && m.recept_id ? S.recepten.find((r) => r.id === m.r
 const planTitel = (m) => receptVan(m)?.titel || m.tekst || 'Maaltijd';
 
 /* --- ingrediënten tegenover de voorraad --- */
-function zoekProduct(naam) {
+function zoekProduct(naam, exact) {
+  const beste = (kand) => kand.sort((a, b) => beschikbaar(b) - beschikbaar(a))[0] || null;
+  const past = (n) => (p) => { const pn = norm(p.naam); return pn === n || pn.split(/\s+/).includes(n) || n.split(/\s+/).includes(pn) || pn.startsWith(n + ' '); };
   const n = norm(naam); if (!n) return null;
-  const kand = S.producten.filter((p) => { const pn = norm(p.naam); return pn === n || pn.split(/\s+/).includes(n) || n.split(/\s+/).includes(pn) || pn.startsWith(n + ' '); });
-  return kand.sort((a, b) => beschikbaar(b) - beschikbaar(a))[0] || null;
+  let p = beste(S.producten.filter(past(n))); if (p || exact) return p;
+  // zonder "versgemalen", "(naar smaak)", ... nog eens proberen
+  const k = kern(naam); if (!k) return null;
+  if (k !== n) { p = beste(S.producten.filter(past(k))); if (p) return p; }
+  // het laatste woord zegt wat het is: "versgemalen peper" en "zwarte peper" zijn allebei peper
+  const laatste = k.split(' ').pop();
+  return laatste.length > 2 ? beste(S.producten.filter((x) => kern(x.naam).split(' ').pop() === laatste)) : null;
 }
 function beschikbaar(p) {
   const dicht = voorraad(p), open = p.verpakkingen.filter((v) => v.geopend);
@@ -1834,18 +1850,27 @@ function nodig(ing, factor, p) { // in de eenheid van het product; null = niet o
   return ib ? b / ib : null;
 }
 function staat(ing, factor) {
-  if (ALTIJD.includes(norm(ing.naam))) return { s: 'ok', tekst: 'altijd in huis', altijd: true };
+  const d = delen(ing.naam);
+  if (d.length > 1 && !zoekProduct(ing.naam, true)) { // elk deel apart bekijken
+    const st = d.map((x) => ({ x, st: staat({ ...ing, naam: x }, factor) }));
+    const slecht = st.find(({ st }) => st.s !== 'ok');
+    if (slecht) return { ...slecht.st, p: undefined, tekst: `${slecht.x}: ${slecht.st.tekst}` };
+    return { s: 'ok', altijd: st.every(({ st }) => st.altijd), tekst: st.map(({ x, st }) => (st.p && st.tekst.includes(':') ? st.tekst : `${x}: ${st.tekst}`)).join(' · ') };
+  }
   const p = zoekProduct(ing.naam);
+  if (isAltijd(ing.naam) && (!p || beschikbaar(p) <= 0)) return { s: 'ok', tekst: 'altijd in huis', altijd: true };
   if (!p) return { s: 'nee', tekst: 'niet in je voorraad' };
   const besch = beschikbaar(p), n = nodig(ing, factor, p);
-  const geopend = p.verpakkingen.some((v) => v.geopend);
-  const inHuis = `${getal(voorraad(p))} ${p.eenheid}${geopend ? ' + geopend' : ''} in huis`;
+  const geopend = p.verpakkingen.some((v) => v.geopend), dicht = voorraad(p);
+  const naamErbij = norm(p.naam) !== norm(ing.naam) ? `${p.naam}: ` : '';
+  const inHuis = naamErbij + (dicht > 0 ? `${getal(dicht)} ${p.eenheid}${geopend ? ' + geopend' : ''} in huis`
+    : isPak(p.eenheid) ? `geopende ${p.eenheid} in huis` : 'geopend in huis');
   if (besch <= 0) return { s: 'nee', p, n, tekst: `${p.naam} is op` };
   if (n == null || besch + 1e-9 >= n) return { s: 'ok', p, n, tekst: inHuis };
   return { s: 'weinig', p, n, tekst: `te weinig: ${inHuis}, nodig ${getal(n)} ${p.eenheid}` };
 }
 function telling(r, factor = 1) {
-  const tel = r.ingredienten.filter((i) => !ALTIJD.includes(norm(i.naam)) && i.naam.trim());
+  const tel = r.ingredienten.filter((i) => i.naam.trim() && !staat(i, factor).altijd);
   const ok = tel.filter((i) => staat(i, factor).s === 'ok').length;
   return { ok, tel: tel.length, s: ok === tel.length ? 'ok' : ok >= tel.length / 2 ? 'weinig' : 'nee' };
 }
@@ -1878,7 +1903,7 @@ function afboeken(p, n) {
 }
 async function koken(r, factor, planId) {
   const regels = r.ingredienten.map((i) => ({ i, st: staat(i, factor) })).filter(({ st }) => st.p && beschikbaar(st.p) > 0);
-  const nietGevonden = r.ingredienten.filter((i) => !ALTIJD.includes(norm(i.naam)) && i.naam.trim() && !staat(i, factor).p).map((i) => i.naam);
+  const nietGevonden = r.ingredienten.filter((i) => !isAltijd(i.naam) && i.naam.trim() && !staat(i, factor).p).map((i) => i.naam);
   const items = regels.map(({ i, st }) => ({ label: `${st.p.naam}${hoeveelTekst(i, factor) ? ' · ' + hoeveelTekst(i, factor) : ''}`, sub: st.n == null ? 'hoeveelheid onbekend: vink aan om 1 ' + st.p.eenheid + ' af te halen' : planAfboeken(st.p, st.n), aan: st.n != null }));
   const keuze = await kiesLijst(`${r.titel} gekookt`, 'Wat gaat er van je voorraad af?', items, 'Gekookt', nietGevonden.length ? `Niet in je voorraad: ${nietGevonden.join(', ')}.` : '');
   if (!keuze) return false;
@@ -1894,8 +1919,9 @@ async function koken(r, factor, planId) {
 /* --- wat ontbreekt naar de boodschappenlijst --- */
 function tekorten(maaltijden) {
   const perProduct = new Map(), vrij = new Map();
-  for (const { r, factor } of maaltijden) for (const ing of r.ingredienten) {
-    if (ALTIJD.includes(norm(ing.naam)) || !ing.naam.trim()) continue;
+  const apart = (ing) => { const d = delen(ing.naam); return d.length > 1 && !zoekProduct(ing.naam, true) ? d.map((x) => ({ ...ing, naam: x })) : [ing]; };
+  for (const { r, factor } of maaltijden) for (const ing of r.ingredienten.flatMap(apart)) {
+    if (isAltijd(ing.naam) || !ing.naam.trim()) continue;
     const p = zoekProduct(ing.naam);
     if (!p) {
       const k = norm(ing.naam) + '|' + ing.eenheid, x = vrij.get(k) || { naam: ing.naam, eenheid: ing.eenheid, aantal: 0, voor: new Set() };
@@ -3154,7 +3180,7 @@ async function meldingZetten(aan) {
 $('#instellingen-knop').addEventListener('click', () => openLaag(instellingenScherm()));
 
 /* ================= opstarten ================= */
-const APP_VERSIE = 117;
+const APP_VERSIE = 118;
 const TABS = ['voorraad', 'boodschappen', 'catalogus', 'recepten', 'planner'];
 function hashVolgen() {
   const h = location.hash.slice(1);
