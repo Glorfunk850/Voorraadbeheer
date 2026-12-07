@@ -17,6 +17,11 @@
     { "src": "icoon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
     { "src": "icoon.svg", "sizes": "any", "type": "image/svg+xml" }
   ],
+  "share_target": {
+    "action": "./",
+    "method": "GET",
+    "params": { "title": "gedeeld-titel", "text": "gedeeld-tekst", "url": "gedeeld-adres" }
+  },
   "shortcuts": [
     { "name": "Boodschappen", "url": "./#boodschappen", "icons": [{ "src": "icoon-192.png", "sizes": "192x192" }] },
     { "name": "Recepten", "url": "./#recepten", "icons": [{ "src": "icoon-192.png", "sizes": "192x192" }] }

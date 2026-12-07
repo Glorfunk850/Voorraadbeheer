@@ -31,7 +31,8 @@ iconen (installeren), `sync-adres.js` (adres van je synchronisatieserver), de ma
 - **Catalogus**: sjablonen per merk, grootte en inhoud. Een sjabloon heeft **hetzelfde minimum** als het product in je voorraad: pas je het
   aan in de catalogus of in de voorraad, dan verandert de andere kant mee. Een sjabloon bewerken (ook de naam) of met **+ Voorraad** in
   je voorraad zetten. Een naam wijzigen in de voorraad of de catalogus past de andere kant mee aan, zonder dubbels.
-- **Recepten**: typen, de tekst plakken of een **pdf** inlezen (ook met twee kolommen). Per ingrediënt zie je of het
+- **Recepten**: typen, de tekst plakken, een **pdf** inlezen (ook met twee kolommen) of **van een website** halen
+  (adres plakken, of op de gsm *Delen → Voorraad*). Per ingrediënt zie je of het
   in huis is; **Gekookt** haalt de ingrediënten van je voorraad; wat ontbreekt zet je op de lijst.
 - **Planner**: per week, per maaltijd een recept of zelf iets typen; **Boodschappen voor … maaltijden**.
 - **Instellingen** (tandwiel): synchroniseren, back-up, meldingen, bewaren in een bestand, scherm aan laten,
@@ -97,6 +98,18 @@ Na een minuut staat er: *Your site is live at* `https://<jouwnaam>.github.io/<re
 - Verwijder je de app of wis je de websitegegevens, dan zijn je gegevens op dat toestel weg. Maak dus back-ups of
   zet synchroniseren aan.
 
+## Recepten van een website
+
+Recepten → **Van website…**: plak het adres van een receptpagina. De app leest de receptgegevens die de meeste
+receptsites meegeven (schema.org), en anders de tekst van de pagina. Zonder AI; foto's worden niet overgenomen.
+
+- Een browser mag een andere website niet zelf lezen. Daarom haalt je **eigen synchronisatieserver** de pagina op
+  (`GET /pagina?adres=…`, alleen voor de app, niets wordt bewaard). Synchroniseren hoeft daarvoor niet aan te staan.
+- **Eenmalig na deze versie**: werk je server bij via **Actions** → **Synchronisatieserver plaatsen** → **Run workflow**.
+  Zolang dat niet gebeurd is, legt de app dit uit wanneer je een recept probeert op te halen.
+- De **Android-app** haalt de pagina zelf op en heeft de server hiervoor niet nodig.
+- **Delen → Voorraad** op de gsm: in de Android-app, en in de geïnstalleerde webapp op Android (Chrome).
+
 ## Synchroniseren tussen toestellen
 
 Houd je voorraad, boodschappen, recepten en planning gelijk op je telefoon, tablet en laptop.
@@ -158,3 +171,5 @@ vinkje, zet dan geen nieuwe versie online.
 - `test/nieuw.test.cjs`: gegevens van de vorige versie overnemen (met `test/vorige-versie.json`, gemaakt met die
   versie), gsm- en laptopindeling, back-up downloaden en terugzetten, een pdf met twee kolommen inlezen, de melding op
   de achtergrond, en synchroniseren tussen twee toestellen via de echte servercode.
+- `test/website.test.cjs`: een recept van een website ophalen (receptgegevens, microdata en gewone tekst), via de
+  server, de Android-app en *Delen*.

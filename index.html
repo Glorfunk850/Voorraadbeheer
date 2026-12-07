@@ -1758,6 +1758,7 @@ $('#weergave').addEventListener('click', async (e) => {
   else if (t.dataset.planDag) openLaag(planFormulier({ datum: t.dataset.planDag }));
   else if (t.id === 'week-lijst') weekBoodschappen();
   else if (t.id === 'recept-typen') openLaag(receptBewerken(null));
+  else if (t.id === 'recept-web') { openLaag(receptBewerken(null)); $('#laag [data-web]')?.focus(); }
   else if (t.id === 'recept-pdf') kiesPdf((uit) => openLaag(receptBewerken(null, uit)));
   else if (t.id === 'recept-rk') kiesRecipeKeeper();
   else if (t.dataset.groep) { ui.dichteGroepen[t.dataset.groep] = !ui.dichteGroepen[t.dataset.groep]; tekenVoorraad(); }
@@ -1966,7 +1967,7 @@ function tekenLaag(nieuw) {
   const el = $('#laag');
   if (!lagen.length) { el.hidden = true; zetSchermAan(T.scherm === 'altijd'); teken(); return; }
   const scroll = nieuw ? 0 : el.querySelector('.rol')?.scrollTop || 0;
-  el.onclick = el.oninput = el.onchange = null;
+  el.onclick = el.oninput = el.onchange = el.onkeydown = null;
   lagen[lagen.length - 1](el);
   const rol = el.querySelector('.rol'); if (rol) rol.scrollTop = scroll;
   el.hidden = false;
@@ -1994,7 +1995,7 @@ function tekenRecepten() {
   const chip = (sleutel, tekst, aan) => `<button class="chip ${aan ? 'aan' : ''}" data-rf="${esc(sleutel)}">${esc(tekst)}</button>`;
   zetWeergave('recepten', `
     <label class="zoek"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="receptzoek" type="search" placeholder="Zoek op recept of ingrediënt" value="${esc(f.zoek)}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search"></label>
-    <div class="knoprij" style="padding:0"><button class="mini primair" id="recept-typen">+ Recept typen</button><button class="mini" id="recept-pdf">Pdf inlezen…</button><button class="mini" id="recept-rk">Uit Recipe Keeper…</button></div>`, `
+    <div class="knoprij" style="padding:0"><button class="mini primair" id="recept-typen">+ Recept typen</button><button class="mini" id="recept-web">Van website…</button><button class="mini" id="recept-pdf">Pdf inlezen…</button><button class="mini" id="recept-rk">Uit Recipe Keeper…</button></div>`, `
     <div class="chips">${chip('fav', '★ Favorieten', f.fav)}${chip('inHuis', 'Alles in huis', f.inHuis)}${soorten.map((s) => chip('soort:' + s, s, f.soort === s)).join('')}</div>
     <div class="kaart">${lijst.length ? lijst.map((r) => { const t = telling(r);
       return `<button class="product" data-recept="${r.id}"><span>${r.favoriet ? '<span style="color:var(--oranje)">★</span> ' : ''}${esc(r.titel)}</span>
@@ -2061,17 +2062,23 @@ function receptBewerken(r0, ingelezen) {
   const vanTekst = (x) => ({ ...leeg(), titel: x.titel || '', personen: x.personen || 4, bereidingstijd: x.bereidingstijd || '',
     ingredienten: x.ingredienten.map((i) => ({ hoeveelheid: i.hoeveelheid, eenheid: i.eenheid === 'stuks' && !i.hoeveelheid ? '' : i.eenheid, naam: i.naam })),
     stappen: [...x.stappen, ...(x.notities ? ['Tip: ' + x.notities.replace(/\n/g, ' ')] : [])].join('\n') });
-  let r = r0 ? structuredClone(r0) : ingelezen ? vanTekst(ingelezen.recept) : leeg();
-  let bron = ingelezen ? ingelezen.bron : '', plakTekst = '';
+  let r = r0 ? structuredClone(r0) : ingelezen ? (ingelezen.r ? { ...leeg(), ...ingelezen.r } : vanTekst(ingelezen.recept)) : leeg();
+  let bron = ingelezen ? ingelezen.bron : '', plakTekst = '', webAdres = '', gok = !!(ingelezen && ingelezen.gok);
   if (!r.ingredienten.length) r.ingredienten.push({ hoeveelheid: null, eenheid: '', naam: '' });
   let gewijzigd = false;
-  return (el) => {
+  const laag = (el) => {
     el.innerHTML = `${laagKop(r0 ? 'Recept bewerken' : 'Nieuw recept', 'Recepten')}
     <div class="rol">
-      ${bron ? `<div class="kaart"><div class="hulp" style="padding-top:14px">Ingelezen uit <b>${esc(bron)}</b>. Kijk de ingrediënten en stappen na voor je bewaart.</div></div>` : ''}
+      ${bron ? `<div class="kaart"><div class="hulp" style="padding-top:14px">Ingelezen uit <b>${esc(bron)}</b>. ${gok ? 'Deze website gaf geen receptgegevens mee: de tekst van de pagina werd zo goed mogelijk gelezen. Kijk alles goed na' : 'Kijk de ingrediënten en stappen na'} voor je bewaart.${!r0 && S.recepten.some((x) => norm(x.titel) === norm(r.titel)) ? ' <b>Je hebt al een recept met deze naam.</b>' : ''}</div></div>` : ''}
       ${!r0 && !bron ? `<div class="kaart">
+        <div class="kaartkop"><span>Recept van een website</span></div>
+        <label class="rij"><span>Adres</span><input data-web type="url" inputmode="url" value="${esc(webAdres)}" placeholder="https://…" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go"></label>
+        <div style="display:flex;gap:8px;padding:10px 16px 6px"><button class="mini primair" data-ophalen>Recept ophalen</button></div>
+        <div class="hulp">Plak het adres van de receptpagina. Op je gsm kan het ook met <i>Delen</i> → <i>Voorraad</i> vanuit je browser. Foto's worden niet overgenomen.</div>
+      </div>
+      <div class="kaart">
         <div class="kaartkop"><span>Recept uit een tekst</span></div>
-        <textarea data-plak placeholder="Plak hier een recept (van een website of uit een bericht), met de ingrediënten en de bereiding." style="min-height:90px">${esc(plakTekst)}</textarea>
+        <textarea data-plak placeholder="Plak hier een recept (uit een bericht of van een website), met de ingrediënten en de bereiding." style="min-height:90px">${esc(plakTekst)}</textarea>
         <div style="display:flex;gap:8px;padding:0 16px 14px"><button class="mini" data-inlezen>Tekst inlezen</button><button class="mini" data-pdf>Pdf kiezen…</button></div>
       </div>` : ''}
       <div class="kaart">
@@ -2097,14 +2104,18 @@ function receptBewerken(r0, ingelezen) {
     el.oninput = (e) => {
       const t = e.target; gewijzigd = true;
       if (t.dataset.plak != null) { plakTekst = t.value; return; }
+      if (t.dataset.web != null) { webAdres = t.value; return; }
       if (t.dataset.r) r[t.dataset.r] = t.dataset.r === 'personen' ? Math.max(1, parseInt(t.value, 10) || 1) : t.value;
       else if (t.dataset.iv) r.ingredienten[t.dataset.i][t.dataset.iv] = t.dataset.iv === 'hoeveelheid' ? num(t.value) || null : t.value;
     };
     el.onchange = el.oninput;
+    el.onkeydown = (e) => { if (e.key === 'Enter' && e.target.dataset && e.target.dataset.web != null) { e.preventDefault(); receptVanWebsite(e.target.value); } };
     el.onclick = async (e) => {
       const b = e.target.closest('button'); if (!b) return;
       if (b.dataset.terug != null) { if (!gewijzigd || (await vraag('Je wijzigingen zijn nog niet bewaard. Weggooien?', 'Niet bewaren', true))) sluitLaag(); return; }
+      if (b.dataset.ophalen != null) return receptVanWebsite(webAdres);
       if (b.dataset.inlezen != null) {
+        if (alleenAdres(plakTekst)) return receptVanWebsite(plakTekst); // een adres in het tekstvak geplakt
         if (plakTekst.trim().length < 20) { melding('Plak eerst een recept in het vak'); return; }
         const x = receptParser.receptOntleden(plakTekst);
         r = { ...vanTekst(x), id: r.id }; bron = 'geplakte tekst'; gewijzigd = true; return tekenLaag(true);
@@ -2123,6 +2134,8 @@ function receptBewerken(r0, ingelezen) {
       }
     };
   };
+  laag.nieuwRecept = !r0 && !ingelezen;
+  return laag;
 }
 
 function tekenPlanner() {
@@ -2262,6 +2275,185 @@ function kiesPdf(klaar) {
   };
   inp.click();
 }
+
+/* ================= recept van een website ================= */
+// Een browser mag een andere website niet zelf lezen. Daarom haalt de Android-app de pagina zelf op, en in de
+// browser je eigen synchronisatieserver (alleen het adres van de pagina gaat erheen; er wordt niets bewaard).
+// Het ontleden gebeurt hier in de app, zonder AI: eerst de receptgegevens die de meeste receptsites meegeven
+// (schema.org/Recipe), anders de tekst van de pagina zoals bij een geplakt recept. Foto's worden niet overgenomen.
+const adresUit = (tekst) => { const m = /https?:\/\/[^\s<>"'”]+/i.exec(String(tekst || '')); return m ? m[0].replace(/[).,;:!?»]+$/, '') : ''; };
+const alleenAdres = (tekst) => { const t = String(tekst || '').trim(); return !!t && !/\s/.test(t) && adresUit(t) === t; };
+
+let paginaNr = 0;
+const paginaWacht = new Map();
+window.__voorraadPagina = (nr, ok, adres, inhoud) => { const w = paginaWacht.get(nr); if (!w) return; paginaWacht.delete(nr); ok ? w.ok({ adres, html: inhoud }) : w.nee(new Error(inhoud || 'De website antwoordt niet')); };
+
+async function paginaHalen(adres) {
+  if (window.VoorraadApp && typeof window.VoorraadApp.haalPagina === 'function') { // Android-app: zelf ophalen
+    const nr = 'p' + ++paginaNr;
+    return new Promise((ok, nee) => { paginaWacht.set(nr, { ok, nee }); window.VoorraadApp.haalPagina(nr, adres); });
+  }
+  const server = syncAdres();
+  if (!server) throw new Error('Een recept van een website ophalen gaat via je eigen synchronisatieserver, want een browser mag een andere website niet zelf lezen. '
+    + 'Er is nog geen server ingesteld (zie Instellingen → Synchroniseren). Je kunt ook de tekst van het recept op de website kopiëren en hier plakken.');
+  let r;
+  try { r = await fetch(`${server}/pagina?adres=${encodeURIComponent(adres)}`, { cache: 'no-store' }); }
+  catch { throw new Error(navigator.onLine === false ? 'Geen internet. Een recept van een website ophalen kan alleen online.' : 'Je synchronisatieserver antwoordt niet. Probeer het later opnieuw.'); }
+  if (r.status === 404) throw new Error('Je synchronisatieserver kan nog geen websites ophalen. Werk ze eenmalig bij: open je repository op GitHub → Actions → '
+    + 'Synchronisatieserver plaatsen → Run workflow. Probeer het daarna opnieuw.');
+  if (!r.ok) throw new Error((await r.text().catch(() => '')) || `Ophalen mislukt (fout ${r.status})`);
+  return r.json();
+}
+
+/** Tekst uit een veld van schema.org: html-tekens en -tags weg, regels behouden. */
+function webTekst(v) {
+  if (v == null) return '';
+  if (Array.isArray(v)) return v.map(webTekst).filter(Boolean).join('\n');
+  if (typeof v === 'object') return webTekst(v.text ?? v.name ?? v['@value'] ?? '');
+  let s = String(v);
+  for (let n = 0; n < 2 && /<[a-z/!][^>]*>|&[#a-z0-9]+;/i.test(s); n++) { // soms dubbel gecodeerd: &amp;lt;b&amp;gt;
+    s = new DOMParser().parseFromString('<body>' + s.replace(/<br\s*\/?>/gi, '\n').replace(/<\/(p|li|div|h\d)>/gi, '\n'), 'text/html').body.textContent;
+  }
+  return s.replace(/[ \t ]+/g, ' ').replace(/ *\n */g, '\n').trim();
+}
+const isoMinuten = (iso) => { const m = /^P(?:(\d+)D)?(?:T(?:(\d+(?:\.\d+)?)H)?(?:(\d+)M)?(?:\d+S)?)?$/i.exec(String(iso || '').trim()); return m ? Math.round((+m[1] || 0) * 1440 + (+m[2] || 0) * 60 + (+m[3] || 0)) : null; };
+const tijdTekst = (m) => (m >= 60 ? `${Math.floor(m / 60)} u${m % 60 ? ' ' + (m % 60) + ' min' : ''}` : `${m} min`);
+// woorden die dezelfde soort betekenen (ook Engels, zoals veel receptsites ze meegeven)
+const SOORT_GROEPEN = [['voorgerecht', 'voorgerechten', 'starter', 'starters', 'appetizer', 'appetizers', 'entree'],
+  ['hoofdgerecht', 'hoofdgerechten', 'main course', 'main dish', 'main', 'dinner', 'diner', 'avondeten'],
+  ['dessert', 'desserts', 'nagerecht', 'nagerechten', 'toetje', 'toetjes'], ['bijgerecht', 'bijgerechten', 'side dish', 'side dishes', 'side'],
+  ['soep', 'soepen', 'soup', 'soups'], ['ontbijt', 'breakfast', 'brunch'], ['lunch'], ['salade', 'salades', 'salad', 'salads'],
+  ['snack', 'snacks', 'hapje', 'hapjes', 'tapas', 'borrelhapje'], ['gebak', 'baking', 'cake', 'taart', 'koek', 'koekjes', 'bakken'], ['drank', 'dranken', 'drink', 'drinks', 'cocktail']];
+function soortVan(categorieen) {
+  const lijst = S.instellingen.soorten;
+  for (const c of categorieen.flatMap((x) => String(x).split(/[,;/|]/)).map(norm).filter(Boolean)) {
+    const groep = SOORT_GROEPEN.find((g) => g.includes(c)) || [c];
+    const al = lijst.find((s) => groep.includes(norm(s)));
+    if (al) return al;
+  }
+  return '';
+}
+
+/** Recept uit de schema.org-gegevens (JSON-LD of microdata) naar de vorm van de app. */
+function receptUitSchema(o, adres) {
+  const ingredienten = [];
+  for (const regel of webTekst([].concat(o.recipeIngredient || o.ingredients || [])).split('\n')) {
+    const t = regel.replace(/^[-–•*▢□]\s*/, '').trim();
+    if (!t || (/:$/.test(t) && !/\d/.test(t))) continue; // tussenkopje zoals "Voor de saus:"
+    const i = receptParser.ingredientOntleden(t);
+    if (i.naam) ingredienten.push({ hoeveelheid: i.hoeveelheid, eenheid: i.eenheid === 'stuks' && !i.hoeveelheid ? '' : i.eenheid, naam: i.naam });
+  }
+  const stappen = [];
+  const stap = (x) => {
+    if (x == null) return;
+    if (Array.isArray(x)) return x.forEach(stap);
+    if (typeof x !== 'object') return webTekst(x).split('\n').forEach((s) => { s = s.replace(/^(stap\s*)?\d+\s*[.):-]\s*/i, '').trim(); if (s) stappen.push(s); });
+    if (/HowToSection/i.test([].concat(x['@type'] || []).join(' ')) || (x.itemListElement && !x.text)) {
+      const n = webTekst(x.name); if (n) stappen.push(n.replace(/:?$/, ':'));
+      return stap(x.itemListElement);
+    }
+    stap(x.text ?? x.name ?? x.description);
+  };
+  stap(o.recipeInstructions);
+  const opbrengsten = [].concat(o.recipeYield || o.yield || []).map(webTekst).filter(Boolean);
+  const aantal = /(\d+)/.exec(opbrengsten.join(' '));
+  const opbrengst = opbrengsten.find((x) => !/^\d+\s*(personen|persoon|pers\.?|porties?|servings?|people|stuks?)?$/i.test(x)) || '';
+  const totaal = isoMinuten(webTekst(o.totalTime)), samen = (isoMinuten(webTekst(o.prepTime)) || 0) + (isoMinuten(webTekst(o.cookTime)) || 0);
+  const tijdRuw = webTekst(o.totalTime);
+  const info = [`Bron: ${adres}`, opbrengst && `Opbrengst: ${opbrengst}`].filter(Boolean);
+  stappen.push('Info: ' + info.join(' · '));
+  return { titel: webTekst(o.name || o.headline).replace(/\s+/g, ' ').slice(0, 120), soort: soortVan([].concat(o.recipeCategory || [], o.recipeCuisine || []).map(webTekst)) || S.instellingen.soorten[0] || 'Hoofdgerecht',
+    personen: aantal ? Math.min(+aantal[1], 99) || 4 : 4, favoriet: false,
+    bereidingstijd: totaal ? tijdTekst(totaal) : samen ? tijdTekst(samen) : tijdRuw && totaal === null && tijdRuw.length < 25 && /\d/.test(tijdRuw) ? tijdRuw : '',
+    ingredienten, stappen: stappen.join('\n') };
+}
+
+/** Microdata (itemprop) omzetten naar dezelfde vorm als JSON-LD. */
+function microdataRecept(el) {
+  const o = {}, lijsten = ['recipeIngredient', 'ingredients', 'recipeInstructions', 'recipeCategory', 'recipeCuisine'];
+  for (const e of el.querySelectorAll('[itemprop]')) {
+    const w = e.getAttribute('content') || e.getAttribute('datetime') || webTekst(e.innerHTML);
+    for (const p of e.getAttribute('itemprop').split(/\s+/)) {
+      if (lijsten.includes(p)) (o[p] = o[p] || []).push(w); else if (!(p in o)) o[p] = w;
+    }
+  }
+  return o;
+}
+
+/** De zichtbare tekst van de pagina, met regels zoals je ze ziet (voor sites zonder receptgegevens). */
+function zichtbareTekst(doc) {
+  doc.querySelectorAll('script,style,noscript,nav,header,footer,aside,form,button,select,svg,iframe,template,[hidden],[aria-hidden="true"]').forEach((e) => e.remove());
+  const wortel = doc.querySelector('article') || doc.querySelector('main') || doc.body;
+  const BLOK = /^(P|DIV|LI|H[1-6]|BR|TR|SECTION|ARTICLE|UL|OL|DD|DT|BLOCKQUOTE|TABLE|FIGCAPTION|HEADER)$/;
+  let uit = '';
+  const loop = (n) => { for (const k of n.childNodes) {
+    if (k.nodeType === 3) uit += k.textContent;
+    else if (k.nodeType === 1) { const b = BLOK.test(k.tagName); if (b) uit += '\n'; if (k.tagName === 'LI') uit += '• '; loop(k); if (b) uit += '\n'; }
+  } };
+  if (wortel) loop(wortel);
+  return uit.replace(/[ \t ]+/g, ' ').replace(/ *\n */g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+}
+
+/** Een webpagina (html) omzetten naar een recept. { r, gok } — gok: geen receptgegevens gevonden, de tekst is gelezen. */
+function receptUitHtml(html, adres) {
+  const doc = new DOMParser().parseFromString(html, 'text/html');
+  const kandidaten = [];
+  const zoek = (o, d = 0) => {
+    if (!o || typeof o !== 'object' || d > 10) return;
+    if (Array.isArray(o)) return o.forEach((x) => zoek(x, d + 1));
+    if ([].concat(o['@type'] || []).some((t) => /(^|[/#:])Recipe$/i.test(String(t)))) kandidaten.push(o);
+    for (const k of ['@graph', 'mainEntity', 'mainEntityOfPage', 'itemListElement', 'item']) if (o[k] && typeof o[k] === 'object') zoek(o[k], d + 1);
+  };
+  for (const s of doc.querySelectorAll('script[type*="ld+json" i]')) {
+    try { zoek(JSON.parse(s.textContent.replace(/[\u0000-\u001f]+/g, ' ').trim().replace(/;$/, ''))); } catch { /* kapotte JSON: overslaan */ }
+  }
+  for (const el of doc.querySelectorAll('[itemtype*="schema.org/Recipe" i]')) kandidaten.push(microdataRecept(el));
+  const aantal = (o) => [].concat(o.recipeIngredient || o.ingredients || []).length;
+  const beste = kandidaten.filter((o) => aantal(o) || o.recipeInstructions).sort((a, b) => aantal(b) - aantal(a))[0];
+  const paginaTitel = webTekst(doc.querySelector('meta[property="og:title"]')?.getAttribute('content') || doc.querySelector('h1')?.textContent || doc.title || '');
+  if (beste) {
+    const r = receptUitSchema(beste, adres);
+    if (!r.titel) r.titel = paginaTitel;
+    if (r.ingredienten.length || r.stappen.split('\n').length > 1) return { r, gok: false };
+  }
+  // geen (bruikbare) receptgegevens: de tekst van de pagina lezen zoals een geplakt recept
+  const tekst = zichtbareTekst(doc);
+  if (tekst.replace(/\s/g, '').length < 40) throw new Error('Op deze pagina staat geen recept dat de app kan lezen. Kopieer de tekst van het recept en plak die hier.');
+  const x = receptParser.receptOntleden(tekst);
+  if (!x.ingredienten.length && !x.stappen.length) throw new Error('Op deze pagina vond de app geen ingrediënten of bereiding. Kopieer de tekst van het recept en plak die hier.');
+  return { gok: true, r: { titel: (paginaTitel || x.titel).replace(/\s*[|–—-]\s*[^|–—-]+$/, '').trim().slice(0, 120) || x.titel, soort: S.instellingen.soorten[0] || 'Hoofdgerecht',
+    personen: x.personen || 4, bereidingstijd: x.bereidingstijd || '', favoriet: false,
+    ingredienten: x.ingredienten.map((i) => ({ hoeveelheid: i.hoeveelheid, eenheid: i.eenheid === 'stuks' && !i.hoeveelheid ? '' : i.eenheid, naam: i.naam })),
+    stappen: [...x.stappen, ...(x.notities ? ['Tip: ' + x.notities.replace(/\n/g, ' ')] : []), `Info: Bron: ${adres}`].join('\n') } };
+}
+
+/** Adres ophalen en als nieuw recept openen (om na te kijken en te bewaren). */
+let webBezig = false;
+async function receptVanWebsite(adres) {
+  adres = adresUit(adres);
+  if (!adres) return melding('Plak het adres van de receptpagina (begint met https://)');
+  if (webBezig) return;
+  webBezig = true; melding('Recept ophalen…');
+  try {
+    const p = await paginaHalen(adres);
+    const uit = receptUitHtml(p.html || '', p.adres || adres);
+    let host = ''; try { host = new URL(p.adres || adres).hostname.replace(/^www\./, ''); } catch {}
+    while (lagen.length && lagen[lagen.length - 1].nieuwRecept) lagen.pop(); // het lege "Nieuw recept" vervangen
+    openLaag(receptBewerken(null, { r: uit.r, bron: host || adres, gok: uit.gok }));
+    melding(uit.gok ? 'Tekst van de pagina gelezen: kijk alles na' : 'Recept opgehaald: kijk het na en bewaar');
+  } catch (e) {
+    await vraag(e.message || 'Ophalen mislukt', 'OK', false, 'Sluiten');
+  } finally { webBezig = false; }
+}
+
+/** Gedeeld met de app (Delen → Voorraad op de gsm): een adres wordt een recept. */
+function gedeeldOpenen(tekst) {
+  const adres = adresUit(tekst);
+  if (!adres) return;
+  lagen.length = 0; ui.tab = 'recepten'; teken();
+  receptVanWebsite(adres);
+}
+window.__voorraadGedeeld = (tekst) => gedeeldOpenen(tekst);
 
 /* ================= recepten importeren uit Recipe Keeper ================= */
 // De export van Recipe Keeper is een zip met recipes.html (en foto's). Alles wordt hier in de app gelezen;
@@ -2962,7 +3154,7 @@ async function meldingZetten(aan) {
 $('#instellingen-knop').addEventListener('click', () => openLaag(instellingenScherm()));
 
 /* ================= opstarten ================= */
-const APP_VERSIE = 116;
+const APP_VERSIE = 117;
 const TABS = ['voorraad', 'boodschappen', 'catalogus', 'recepten', 'planner'];
 function hashVolgen() {
   const h = location.hash.slice(1);
@@ -3006,6 +3198,12 @@ async function opstarten() {
   minimumGelijkTrekken();
   opstartBewaren = true; bewaarAlles(); opstartBewaren = false;
   hashVolgen(); teken(); toonSyncStatus();
+  const gedeeld = new URLSearchParams(location.search); // Delen → Voorraad (manifest share_target of de Android-app)
+  if (['gedeeld-adres', 'gedeeld-tekst', 'gedeeld-titel'].some((k) => gedeeld.has(k))) {
+    const tekst = ['gedeeld-adres', 'gedeeld-tekst', 'gedeeld-titel'].map((k) => gedeeld.get(k) || '').join(' ');
+    history.replaceState(null, '', location.pathname + location.hash);
+    if (adresUit(tekst)) setTimeout(() => gedeeldOpenen(tekst), 300); else melding('In wat je deelde staat geen adres van een website');
+  }
   if (samengevoegd) melding(`${samengevoegd} dubbel${samengevoegd > 1 ? 's' : ''} in je voorraad samengevoegd tot één product`);
   if (overgezet) {
     await vraag(`Welkom in de nieuwe versie. Je gegevens zijn overgenomen: ${overgezet.producten.length} producten, ${overgezet.recepten.length} recepten en ${overgezet.boodschappen.length} boodschappen. `, 'OK', false, 'Sluiten');
