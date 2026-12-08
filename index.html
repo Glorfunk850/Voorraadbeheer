@@ -1825,8 +1825,11 @@ const planTitel = (m) => receptVan(m)?.titel || m.tekst || 'Maaltijd';
 
 /* --- ingrediënten tegenover de voorraad --- */
 function zoekProduct(naam, exact) {
-  const beste = (kand) => kand.sort((a, b) => beschikbaar(b) - beschikbaar(a))[0] || null;
-  const past = (n) => (p) => { const pn = norm(p.naam); return pn === n || pn.split(/\s+/).includes(n) || n.split(/\s+/).includes(pn) || pn.startsWith(n + ' '); };
+  // dezelfde naam gaat voor; daarna wat het meest in huis is
+  const beste = (kand) => kand.sort((a, b) => (kern(b.naam) === kern(naam)) - (kern(a.naam) === kern(naam)) || beschikbaar(b) - beschikbaar(a))[0] || null;
+  // een mengsel ("Doperwten en wortelen") telt alleen als het recept precies dat mengsel vraagt, niet voor "wortelen"
+  const mengsel = (p) => delen(p.naam).length > 1;
+  const past = (n) => (p) => { const pn = norm(p.naam); return pn === n || (!mengsel(p) && (pn.split(/\s+/).includes(n) || n.split(/\s+/).includes(pn) || pn.startsWith(n + ' '))); };
   const n = norm(naam); if (!n) return null;
   let p = beste(S.producten.filter(past(n))); if (p || exact) return p;
   // zonder "versgemalen", "(naar smaak)", ... nog eens proberen
@@ -1834,7 +1837,7 @@ function zoekProduct(naam, exact) {
   if (k !== n) { p = beste(S.producten.filter(past(k))); if (p) return p; }
   // het laatste woord zegt wat het is: "versgemalen peper" en "zwarte peper" zijn allebei peper
   const laatste = k.split(' ').pop();
-  return laatste.length > 2 ? beste(S.producten.filter((x) => kern(x.naam).split(' ').pop() === laatste)) : null;
+  return laatste.length > 2 ? beste(S.producten.filter((x) => !mengsel(x) && kern(x.naam).split(' ').pop() === laatste)) : null;
 }
 function beschikbaar(p) {
   const dicht = voorraad(p), open = p.verpakkingen.filter((v) => v.geopend);
@@ -3180,7 +3183,7 @@ async function meldingZetten(aan) {
 $('#instellingen-knop').addEventListener('click', () => openLaag(instellingenScherm()));
 
 /* ================= opstarten ================= */
-const APP_VERSIE = 118;
+const APP_VERSIE = 119;
 const TABS = ['voorraad', 'boodschappen', 'catalogus', 'recepten', 'planner'];
 function hashVolgen() {
   const h = location.hash.slice(1);
