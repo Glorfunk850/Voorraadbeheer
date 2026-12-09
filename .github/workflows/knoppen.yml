@@ -29,3 +29,5 @@ jobs:
         run: node test/datum-typen.test.cjs
       - name: Recept van een website ophalen
         run: node test/website.test.cjs
+      - name: Prijzen vergelijken per kg of l
+        run: node test/per-kg.test.cjs

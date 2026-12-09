@@ -120,6 +120,9 @@ button { cursor: pointer; }
 .winkel .perkg-eenheid { grid-column: 3; }
 .weg { border: 0; background: none; color: var(--stil); font-size: 1rem; padding: 0; }
 .goedkoopst { font-size: .68rem; font-style: normal; font-weight: 600; color: var(--accent); background: var(--accent-zacht); border-radius: 5px; padding: 1px 5px; flex: none; }
+.merken { padding: 6px 0 4px; } .merken-kop { padding: 6px 16px 2px; font-size: .78rem; color: var(--stil); }
+.merken .rij2 { display: flex; justify-content: space-between; gap: 10px; padding: 7px 16px; border-top: 1px solid var(--lijn); font-size: .88rem; font-variant-numeric: tabular-nums; }
+.merken .rij2.dit { font-weight: 600; } .merken .rij2 .zacht { font-weight: 400; }
 .totaal { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 12px 16px; background: var(--veld); font-weight: 600; }
 .totaal b { color: var(--accent); font-variant-numeric: tabular-nums; text-align: right; }
 
@@ -1027,6 +1030,36 @@ function prijsPerKgL(p, winkel) {
 }
 function perKgTekst(p, w) { const r = prijsPerKgL(p, w); return r ? getal(r.prijs) : ''; }
 function perKgEenheid(p) { const s = (e) => ['g', 'kg'].includes(e) ? 'kg' : ['ml', 'l'].includes(e) ? 'l' : ''; return s(p.eenheid) || s(p.inhoudEenheid) || 'kg'; }
+/**
+ * Het voordeligste product (merk) uit een lijst, met zijn winkel. Per merk telt eerst de goedkoopste of favoriete
+ * winkel; daarna worden de merken vergeleken op prijs per kg of l. Merken zonder bekende inhoud doen alleen mee
+ * als geen enkel merk een prijs per kg of l heeft; dan wordt per verpakking vergeleken (zoals vroeger).
+ */
+function besteMerk(lijst, winkel = '') {
+  const rijen = lijst.map((x) => {
+    const w = winkel && num(x.prijzen?.[winkel]) ? winkel : lijstWinkel(x);
+    return { p: x, w, kg: w ? prijsPerKgL(x, w) : null, k: w ? kostIn(x, w, 1, x.eenheid) : null };
+  }).filter((x) => x.w);
+  const metKg = rijen.filter((x) => x.kg);
+  if (metKg.length) {
+    // kg en l niet door elkaar vergelijken: de soort die het meest voorkomt
+    const soort = metKg.filter((x) => x.kg.per === 'kg').length >= metKg.filter((x) => x.kg.per === 'l').length ? 'kg' : 'l';
+    return metKg.filter((x) => x.kg.per === soort).sort((a, c) => a.kg.prijs - c.kg.prijs || a.k - c.k)[0] || null;
+  }
+  return rijen.filter((x) => x.k != null).sort((a, c) => a.k - c.k)[0] || null;
+}
+/** Lijstje in het product: alle merken met deze naam, vergeleken per kg of l (alleen als er meer dan één is). */
+function merkenPerKgHtml(p) {
+  const leden = [...S.producten.filter((q) => q.id !== p.id && zelfdeNaam(q, p)), p];
+  if (leden.length < 2) return '';
+  const rijen = leden.map((q) => { const w = lijstWinkel(q); return { q, w, kg: w ? prijsPerKgL(q, w) : null }; });
+  const beste = besteMerk(leden);
+  rijen.sort((a, c) => (a.kg ? 0 : 1) - (c.kg ? 0 : 1) || (a.kg && c.kg ? a.kg.prijs - c.kg.prijs : 0));
+  const naam = (q) => esc([q.merk || 'zonder merk', num(q.inhoud) ? `${getal(q.inhoud)} ${q.inhoudEenheid}` : ''].filter(Boolean).join(' · '));
+  return `<div class="merken"><div class="merken-kop">Alle merken, per kg of l</div>${rijen.map(({ q, w, kg }) => `
+    <div class="rij2 ${q.id === p.id ? 'dit' : ''}"><span>${naam(q)}${q.id === p.id ? ' <span class="zacht">(dit)</span>' : ''}${beste && beste.p.id === q.id && beste.kg ? ' <i class="goedkoopst">goedkoopst</i>' : ''}</span>
+    <span class="${kg ? '' : 'zacht'}">${kg ? `${euro(kg.prijs)}/${kg.per}${w ? ` <span class="zacht">${esc(w)}</span>` : ''}` : w ? (num(q.inhoud) ? 'per verpakking' : 'inhoud?') : 'geen prijs'}</span></div>`).join('')}</div>`;
+}
 function goedkoopste(p) {
   let beste = null, laagste = Infinity;
   for (const w of Object.keys(p.prijzen || {})) { const k = kost(p, w, 1); if (k != null && k < laagste) { laagste = k; beste = w; } }
@@ -1074,8 +1107,7 @@ const minimumStand = (p) => groepLeden(p).reduce((som, q) => som + voorraad(q), 
 const groepSleutel = (p) => `groep:${String(p.naam).trim().toLowerCase()}:${p.minimumTelt || 'alle'}`;
 function groepBoodschap(p) {
   const telt = p.minimumTelt || 'alle';
-  const leden = groepLeden(p).filter((q) => goedkoopste(q));
-  const beste = leden.sort((a, b) => kost(a, goedkoopste(a), 1) - kost(b, goedkoopste(b), 1))[0];
+  const beste = besteMerk(groepLeden(p).filter((q) => goedkoopste(q)))?.p;
   return { id: id(), productId: p.id, groepSleutel: groepSleutel(p), naam: p.naam, aantal: lijstAantal(p, false), extra: 0, eenheid: p.eenheid,
     grootte: telt === 'alle' ? '' : telt, alleMerken: true, groot: false, winkel: beste ? lijstWinkel(beste) : '', af: false, auto: true };
 }
@@ -1134,8 +1166,7 @@ function prijsBron(b) {
   if (b.groot) return null;
   const metPrijs = (x) => x && Object.values(x.prijzen || {}).some((v) => num(v) > 0);
   const p = b.productId && S.producten.find((x) => x.id === b.productId);
-  const goedkoopsteVan = (lijst, winkel) => lijst.map((x) => { const w = winkel && num(x.prijzen?.[winkel]) ? winkel : lijstWinkel(x); return { p: x, w, k: w ? kostIn(x, w, 1, x.eenheid) : null }; })
-    .filter((x) => x.w && x.k != null).sort((a, c) => a.k - c.k)[0] || null;
+  const goedkoopsteVan = besteMerk;
   if (b.alleMerken && p) return goedkoopsteVan(groepLeden(p).filter(metPrijs), b.winkel);
   if (p) { const w = b.winkel && num(p.prijzen?.[b.winkel]) ? b.winkel : lijstWinkel(p); return w ? { p, w } : null; }
   // zelf getypte boodschap: een product of sjabloon met dezelfde naam en een prijs
@@ -1152,6 +1183,8 @@ function boodschapPrijs(b) {
 function eenheidsPrijs(b) {
   const bron = prijsBron(b); if (!bron) return '';
   const prijs = num(bron.p.prijzen?.[bron.w]); if (!prijs) return '';
+  const kg = b.alleMerken ? prijsPerKgL(bron.p, bron.w) : null;
+  if (kg) return `${euro(kg.prijs)}/${kg.per}`;
   const per = bron.p.prijsPer || bron.p.eenheid || 'stuks';
   return `${euro(prijs)}/${per === 'stuks' ? 'stuk' : per}`;
 }
@@ -1253,7 +1286,7 @@ function tekenBoodschappen() {
       const pr = boodschapPrijs(b), ep = eenheidsPrijs(b);
       const teller = b.af ? '' : `<div class="teller"><button data-min="${b.id}" aria-label="Minder">−</button><input data-aantal="${b.id}" inputmode="decimal" value="${String(Math.round(num(b.aantal) * 1000) / 1000).replace('.', ',')}" aria-label="Aantal ${esc(b.naam)}"><button data-plus="${b.id}" aria-label="Meer">+</button><small class="zacht">${esc(b.eenheid)}</small></div>`;
       return `<div class="boodschap ${b.af ? 'af' : 'met-teller'}"><button class="vink ${b.af ? 'aan' : ''}" data-vink="${b.id}" aria-label="Afvinken">${b.af ? '✓' : ''}</button>
-        <button class="info" data-boodschap="${b.id}"><span>${esc(b.naam)}${b.grootte ? ` <span class="grootte">${GROOTTE_TEKST[b.grootte] || esc(b.grootte)}</span>` : ''}</span><small>${[b.af ? getal(b.aantal) + ' ' + esc(b.eenheid) : '', b.alleMerken ? 'elk merk' : esc(b.merk ?? S.producten.find((x) => x.id === b.productId)?.merk ?? ''), esc(boodschapWinkel(b)), b.auto ? 'onder minimum' : ''].filter(Boolean).join(' · ')}</small></button>
+        <button class="info" data-boodschap="${b.id}"><span>${esc(b.naam)}${b.grootte ? ` <span class="grootte">${GROOTTE_TEKST[b.grootte] || esc(b.grootte)}</span>` : ''}</span><small>${[b.af ? getal(b.aantal) + ' ' + esc(b.eenheid) : '', b.alleMerken ? 'elk merk' + (() => { const q = !b.af && prijsBron(b)?.p; return q && (q.merk || num(q.inhoud)) ? ': ' + esc([q.merk, num(q.inhoud) ? getal(q.inhoud) + ' ' + q.inhoudEenheid : ''].filter(Boolean).join(' ')) : ''; })() : esc(b.merk ?? S.producten.find((x) => x.id === b.productId)?.merk ?? ''), esc(boodschapWinkel(b)), b.auto ? 'onder minimum' : ''].filter(Boolean).join(' · ')}</small></button>
         <span class="prijs">${pr != null ? `<b>${euro(pr)}</b>` : ep ? '' : b.productId && !b.groot ? 'geen prijs' : ''}${ep && (pr == null || num(b.aantal) !== 1 || !/^stuk/.test(b.eenheid)) ? `<small>${ep}</small>` : ''}</span>${teller}</div>`;
     }).join('') : '<div class="leeg">Je lijst is leeg. Producten onder hun minimum komen hier vanzelf.</div>'}</div>
     ${af ? `<button class="breed" id="invoorraad">Afgevinkt in voorraad zetten (${af})</button>` : ''}
@@ -1361,6 +1394,7 @@ function tekenFormulier() {
       ${p.prijsPer === 'kg' || p.prijsPer === 'l' || !Object.keys(p.prijzen).length ? '' : `<div class="hulp">De prijs per ${perKgEenheid(p)} rekent de app zelf uit met de inhoud${['g', 'kg', 'ml', 'l'].includes(p.eenheid) ? '' : ` per ${esc(p.eenheid)}`}.</div>`}
       ${S.instellingen.winkels.some((w) => !(w in p.prijzen)) ? `<div class="rij"><span>Winkel erbij</span><select data-erbij><option value="">Kies…</option>${S.instellingen.winkels.filter((w) => !(w in p.prijzen)).map((w) => `<option>${w}</option>`).join('')}</select></div>` : ''}
       <div class="totaal"><span>Op je lijst bij</span><b id="lijstwinkel"></b></div>
+      <div id="merken-perkg"></div>
     </div>
   </div>
 
@@ -1421,6 +1455,7 @@ function werkAfgeleidBij() {
   zet('#f-aantal', `${getal(aantal)} ${p.eenheid}`);
   zet('#opvoorraad', `${getal(aantal)} op voorraad`);
   const goedkoop = goedkoopste(p);
+  const mk = $('#merken-perkg'); if (mk) mk.innerHTML = E.soort === 'sjabloon' ? '' : merkenPerKgHtml(p);
   document.querySelectorAll('[data-perkg]').forEach((el) => { el.value = perKgTekst(p, el.dataset.perkg); el.placeholder = num(p.prijzen[el.dataset.perkg]) ? 'inhoud?' : '€'; });
   document.querySelectorAll('[data-badge]').forEach((b) => (b.hidden = b.dataset.badge !== goedkoop || Object.keys(p.prijzen).length < 2));
   const w = lijstWinkel(p);
@@ -3200,7 +3235,7 @@ async function meldingZetten(aan) {
 $('#instellingen-knop').addEventListener('click', () => openLaag(instellingenScherm()));
 
 /* ================= opstarten ================= */
-const APP_VERSIE = 120;
+const APP_VERSIE = 121;
 const TABS = ['voorraad', 'boodschappen', 'catalogus', 'recepten', 'planner'];
 function hashVolgen() {
   const h = location.hash.slice(1);
