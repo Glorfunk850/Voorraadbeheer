@@ -1806,7 +1806,7 @@ $('#weergave').addEventListener('click', async (e) => {
   else if (t.dataset.recept) openLaag(receptTonen(t.dataset.recept));
   else if (t.dataset.rf) { const [k, w] = t.dataset.rf.split(':'); ui.rf[k] = k === 'soort' ? (ui.rf.soort === w ? '' : w) : !ui.rf[k]; tekenRecepten(); }
   else if (t.dataset.week) { ui.week = t.dataset.week === '0' ? 0 : ui.week + Number(t.dataset.week); tekenPlanner(); }
-  else if (t.dataset.plan) openLaag(planFormulier(S.planning.find((m) => m.id === t.dataset.plan)));
+  else if (t.dataset.plan) { const m = S.planning.find((x) => x.id === t.dataset.plan); const r = receptVan(m); openLaag(r ? receptTonen(r.id, m.personen, m.id) : planFormulier(m)); }
   else if (t.dataset.planDag) openLaag(planFormulier({ datum: t.dataset.planDag }));
   else if (t.id === 'week-lijst') weekBoodschappen();
   else if (t.id === 'recept-typen') openLaag(receptBewerken(null));
@@ -2085,7 +2085,7 @@ function tekenRecepten() {
       : `<div class="leeg">${S.recepten.length ? 'Geen recept past bij je zoekopdracht.' : 'Nog geen recepten. Tik op + om er een te typen.'}</div>`}</div>`);
 }
 
-function receptTonen(rid, personen0) {
+function receptTonen(rid, personen0, planId) {
   let personen = personen0;
   return (el) => {
     const r = S.recepten.find((x) => x.id === rid); if (!r) return sluitLaag();
@@ -2095,10 +2095,12 @@ function receptTonen(rid, personen0) {
     const t = telling(r, factor);
     const ontbreekt = tekorten([{ r, factor }]).length;
     const gepland = S.planning.filter((m) => m.recept_id === r.id && !m.klaar && m.datum >= isoDag(vandaag())).sort((a, b) => a.datum.localeCompare(b.datum));
-    el.innerHTML = `${laagKop('Recept', r.soort || 'Recepten', `<button class="icoonknop" data-fav aria-label="Favoriet" style="color:${r.favoriet ? 'var(--oranje)' : 'var(--stil)'};font-size:1.3rem">${r.favoriet ? '★' : '☆'}</button>`)}
+    // geopend vanuit de planner: de geplande maaltijd zelf
+    const plan = planId ? S.planning.find((m) => m.id === planId && m.recept_id === r.id) : null;
+    el.innerHTML = `${laagKop('Recept', plan ? 'Planner' : r.soort || 'Recepten', `<button class="icoonknop" data-fav aria-label="Favoriet" style="color:${r.favoriet ? 'var(--oranje)' : 'var(--stil)'};font-size:1.3rem">${r.favoriet ? '★' : '☆'}</button>`)}
     <div class="rol">
       <div class="kaart">
-        <div class="receptkop"><h2>${esc(r.titel)}</h2><span>${esc([r.soort, r.bereidingstijd].filter(Boolean).join(' · '))}</span></div>
+        <div class="receptkop"><h2>${esc(r.titel)}</h2><span>${esc([r.soort, r.bereidingstijd].filter(Boolean).join(' · '))}</span>${plan ? `<span>Gepland: ${esc(dagNaam(plan.datum).toLowerCase())} (${esc(plan.maaltijd.toLowerCase())})${plan.klaar ? ' · gekookt ✓' : ''}</span>` : ''}</div>
         <div class="rij"><span>Personen</span><div class="teller"><output>${personen}</output><div class="knoppen"><button class="rond" data-pers="-1" aria-label="Minder personen">−</button><button class="rond" data-pers="1" aria-label="Meer personen">+</button></div></div></div>
         <div class="rij"><span>Scherm aan</span><button class="schakel" role="switch" aria-checked="${ui.schermAan}" data-scherm aria-label="Scherm blijft aan"></button></div>
         <div class="hulp" id="scherm-status"></div>
@@ -2111,7 +2113,8 @@ function receptTonen(rid, personen0) {
       <div class="kaart">
         <button class="actie" data-ractie="gekookt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M5 12l4 4L19 6"/></svg><span>Gekookt<small>Haalt de ingrediënten van je voorraad.</small></span></button>
         <button class="actie" data-ractie="lijst"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 4h2l2.4 11h11l2-8H6.2"/><circle cx="9" cy="19.5" r="1.3"/><circle cx="17" cy="19.5" r="1.3"/></svg><span>Ontbrekende op boodschappenlijst<small>${ontbreekt ? `${ontbreekt} ${ontbreekt === 1 ? 'ingrediënt' : 'ingrediënten'} voor ${personen} ${personen === 1 ? 'persoon' : 'personen'}` : 'Je hebt alles in huis.'}</small></span></button>
-        <button class="actie" data-ractie="plan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span>Inplannen…<small>${gepland.length ? 'Gepland: ' + esc(gepland.map((m) => `${dagNaam(m.datum).toLowerCase()} (${m.maaltijd.toLowerCase()})`).join(', ')) : 'Nog niet gepland.'}</small></span></button>
+        ${plan ? `<button class="actie" data-ractie="planning"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span>Planning wijzigen…<small>Verplaatsen, ${plan.klaar ? 'toch nog niet gekookt, ' : ''}of uit de planning halen.</small></span></button>` : ''}
+        <button class="actie" data-ractie="plan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span>${plan ? 'Nog eens inplannen…' : 'Inplannen…'}<small>${gepland.length ? 'Gepland: ' + esc(gepland.map((m) => `${dagNaam(m.datum).toLowerCase()} (${m.maaltijd.toLowerCase()})`).join(', ')) : 'Nog niet gepland.'}</small></span></button>
         <button class="actie" data-ractie="bewerk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 20h4L19 9l-4-4L4 16v4z"/></svg><span>Bewerken</span></button>
         <button class="actie gevaar" data-ractie="weg"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg><span>Verwijder recept</span></button>
       </div>
@@ -2124,7 +2127,8 @@ function receptTonen(rid, personen0) {
       if (b.dataset.pers) { personen = Math.max(1, personen + Number(b.dataset.pers)); return tekenLaag(); }
       if (b.dataset.scherm != null) { ui.schermAan = !ui.schermAan; return tekenLaag(); }
       const a = b.dataset.ractie;
-      if (a === 'gekookt') { if (await koken(r, factor)) tekenLaag(); }
+      if (a === 'gekookt') { if (await koken(r, factor, plan && !plan.klaar ? plan.id : undefined)) tekenLaag(); }
+      else if (a === 'planning') openLaag(planFormulier(plan));
       else if (a === 'lijst') { await naarLijst(r.titel, [{ r, factor }]); tekenLaag(); }
       else if (a === 'plan') openLaag(planFormulier({ recept_id: r.id, personen }));
       else if (a === 'bewerk') openLaag(receptBewerken(r));
@@ -3235,7 +3239,7 @@ async function meldingZetten(aan) {
 $('#instellingen-knop').addEventListener('click', () => openLaag(instellingenScherm()));
 
 /* ================= opstarten ================= */
-const APP_VERSIE = 121;
+const APP_VERSIE = 122;
 const TABS = ['voorraad', 'boodschappen', 'catalogus', 'recepten', 'planner'];
 function hashVolgen() {
   const h = location.hash.slice(1);
