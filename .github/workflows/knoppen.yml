@@ -31,3 +31,5 @@ jobs:
         run: node test/website.test.cjs
       - name: Prijzen vergelijken per kg of l
         run: node test/per-kg.test.cjs
+      - name: Recept openen vanuit de planner
+        run: node test/planner-recept.test.cjs
