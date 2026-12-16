@@ -33,5 +33,5 @@ jobs:
         run: node test/per-kg.test.cjs
       - name: Recept openen vanuit de planner
         run: node test/planner-recept.test.cjs
-      - name: Producten op gewicht (kg, g, l, ml)
+      - name: Producten op zicht (kg, g, l, ml)
         run: node test/gewicht.test.cjs
