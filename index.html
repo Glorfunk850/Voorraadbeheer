@@ -1363,7 +1363,8 @@ function gewichtBlok(p, i) {
     <div class="gewicht"><div class="snel">${SNEL[p.eenheid].map((n) => `<button data-snel="${n}" data-i="${i}">${getal(n)} ${p.eenheid}</button>`).join('')}</div></div>
     <label class="rij"><span>Nog over</span><div class="duo"><input class="rechtsuit" data-gw="aantal" data-i="${i}" inputmode="decimal" value="${typGetal(num(v.aantal))}" autocomplete="off" style="font-weight:600"><span class="eenheidje">${p.eenheid}</span></div></label>
     <div class="gewicht"><div class="balk">${[1, 2, 3, 4].map((k) => `<button data-balk="${k}" data-i="${i}" aria-label="Nog ${['een kwart', 'de helft', 'driekwart', 'alles'][k - 1]} over"><i></i></button>`).join('')}</div>
-      <div class="balk-onder"><span data-deel="${i}"></span><button class="mini" data-balk="0" data-i="${i}">Op</button></div></div>`;
+      <div class="balk-onder"><span data-deel="${i}"></span><button class="mini" data-balk="0" data-i="${i}">Op</button></div></div>
+    ${['g', 'kg'].includes(p.eenheid) ? `<div class="rij" data-stukrij="${i}" hidden><span>Per stuk</span><div class="teller"><output data-stuks="${i}"></output><div class="knoppen"><button class="rond" data-stuk="-1" data-i="${i}" aria-label="1 stuk minder">−</button><button class="rond" data-stuk="1" data-i="${i}" aria-label="1 stuk meer">+</button></div></div></div>` : ''}`;
 }
 /** Getal voor in een invulveld: komma, geen punt voor duizendtallen (1.000 zou als 1 gelezen worden). */
 const typGetal = (n) => String(rond3(n)).replace('.', ',');
@@ -1375,6 +1376,8 @@ function gewichtBij(p) {
   form.querySelectorAll('.balk button').forEach((el) => { const v = p.verpakkingen[el.dataset.i], vol = volVan(v);
     el.firstElementChild.style.width = `${Math.max(0, Math.min(1, (vol ? num(v.aantal) / vol : 0) * 4 - Number(el.dataset.balk) + 1)) * 100}%`; });
   form.querySelectorAll('[data-deel]').forEach((el) => { el.textContent = deelTekst(p.verpakkingen[el.dataset.deel]); });
+  form.querySelectorAll('[data-stukrij]').forEach((el) => { el.hidden = !(num(p.stukGewicht) > 0); }); // pas als bekend is wat 1 stuk weegt
+  form.querySelectorAll('[data-stuks]').forEach((el) => { el.textContent = `± ${getal(ongeveerStuks(p, num(p.verpakkingen[el.dataset.stuks].aantal)))} stuks`; });
   const st = $('#stuks-uitleg'), n = ongeveerStuks(p, voorraad(p)); if (st) st.textContent = n && E.soort !== 'sjabloon' ? `Je hebt er nu ongeveer ${getal(n)}.` : '';
 }
 /** Keuzemenu Bijhouden: '' is tellen (de standaard), kg/g/l/ml is wegen of meten. Van tellen naar wegen: 1 zak van 2 kg wordt
@@ -1425,7 +1428,7 @@ function tekenFormulier() {
     ${los ? gewichtBlok(p, 0) : `<div class="rij"><span>Hoeveelheid</span><div class="teller"><output id="f-aantal">${getal(aantal)} ${esc(p.eenheid)}</output><div class="knoppen"><button class="rond" data-actie="min" aria-label="Minder">−</button><button class="rond" data-actie="plus" aria-label="Meer">+</button></div></div></div>`}
     ${opGewicht(p) ? '' : `<label class="rij"><span>Eenheid</span><select data-kies="eenheid">${opties(S.instellingen.eenheden, p.eenheid)}</select></label>`}
     ${opGewicht(p) && ['g', 'kg'].includes(p.eenheid) ? `<label class="rij"><span>1 stuk weegt</span><div class="duo"><input class="rechtsuit" data-veld="stukGewicht" inputmode="decimal" value="${esc(p.stukGewicht || '')}" placeholder="mag leeg"><span class="eenheidje">g</span></div></label>
-    <div class="hulp" style="padding-top:0">Alleen nodig als een recept stuks vraagt, bv. “3 uien”. <span id="stuks-uitleg"></span></div>` : ''}
+    <div class="hulp" style="padding-top:0">Handig om per stuk te verminderen, en voor recepten met bv. “3 uien”. <span id="stuks-uitleg"></span></div>` : ''}
     ${['g', 'kg', 'ml', 'l'].includes(p.eenheid) ? '' : `<div class="rij"><span>Inhoud per ${esc(p.eenheid)}</span><div class="duo"><input class="rechtsuit" data-veld="inhoud" inputmode="decimal" value="${esc(p.inhoud)}" placeholder="bv. 500"><select data-kies="inhoudEenheid">${opties(INHOUDEENHEDEN, p.inhoudEenheid)}</select></div></div>`}
     <div class="rij"><span>Uitlekgewicht</span><button class="schakel" role="switch" aria-checked="${!!p.uitlekgewicht}" data-schakel="uitlekgewicht" aria-label="Het gewicht is het uitlekgewicht"></button></div>
     <label class="rij"><span>Categorie</span><select data-kies="categorie">${opties(S.instellingen.categorieen, p.categorie)}</select></label>
@@ -1607,6 +1610,11 @@ form.addEventListener('click', async (e) => {
     vulUitSjabloon(sj); return melding(`Ingevuld: ${sj.naam}${sj.merk ? ' · ' + sj.merk : ''}${sj.grootte ? ' (' + sj.grootte + ')' : ''}. Pas aan wat nodig is.`);
   }
   if (t.dataset.snel) { const v = p.verpakkingen[t.dataset.i]; v.aantal = v.vol = Number(t.dataset.snel); wijzig(); return werkAfgeleidBij(); }
+  if (t.dataset.stuk) { // 1 stuk minder of meer: het gewicht van 1 stuk eraf of erbij
+    const v = p.verpakkingen[t.dataset.i], een = num(p.stukGewicht) / (p.eenheid === 'kg' ? 1000 : 1);
+    if (t.dataset.stuk === '-1' && !num(v.aantal)) return melding('Er is niets meer over');
+    v.vol = volVan(v); v.aantal = Math.max(0, rond3(num(v.aantal) + een * Number(t.dataset.stuk))); wijzig(); return werkAfgeleidBij();
+  }
   if (t.dataset.balk) {
     const v = p.verpakkingen[t.dataset.i], vol = volVan(v);
     if (!vol) return melding('Vul eerst in hoeveel je gekocht hebt');

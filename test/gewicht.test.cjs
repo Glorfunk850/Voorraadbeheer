@@ -27,7 +27,16 @@ const controle = (ok, tekst) => { console.log(ok ? 'OK  ' : 'FOUT', tekst); if (
   controle(await pg.inputValue('[data-gw="vol"]') === '', 'van stuks naar kg: het gewicht is leeg, niet "1 kg"');
   await pg.click('[data-snel="2"]');
   controle(await pg.inputValue('[data-gw="aantal"]') === '2', 'tik op 2 kg: 2 kg nog over');
+  controle(!(await pg.isVisible('[data-stuk="-1"]')), 'zonder gewicht per stuk: geen knoppen per stuk');
   await pg.fill('[data-veld="stukGewicht"]', '100');
+  await pg.click('[data-stuk="-1"]');
+  controle(await pg.inputValue('[data-gw="aantal"]') === '1,9' && await pg.inputValue('[data-gw="vol"]') === '2' && await pg.textContent('[data-stuks]') === '± 19 stuks', '1 stuk minder: 1,9 kg van de 2 kg, ± 19 stuks');
+  await foto('4-stuk');
+  for (let k = 0; k < 19; k++) await pg.click('[data-stuk="-1"]');
+  controle(await pg.inputValue('[data-gw="aantal"]') === '0' && await pg.textContent('[data-stuks]') === '± 0 stuks', '20 keer 1 stuk minder: precies op');
+  await pg.click('[data-stuk="1"]');
+  controle(await pg.inputValue('[data-gw="aantal"]') === '0,1', '1 stuk meer: 0,1 kg');
+  await pg.click('[data-balk="4"]');
   controle(/ongeveer 20/.test(await pg.textContent('#stuks-uitleg')), '100 g per ui: ongeveer 20 stuks');
   await foto('1-uien');
   controle(await pg.evaluate(() => document.documentElement.scrollWidth <= innerWidth && $('#formulier').scrollWidth <= $('#formulier').clientWidth), 'past op een smalle gsm');
