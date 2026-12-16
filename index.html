@@ -189,6 +189,7 @@ button { cursor: pointer; }
 .teller { display: flex; align-items: center; justify-content: flex-start; gap: 4px; }
 .teller > * { flex: none; }
 .teller small { margin-left: 4px; }
+.teller input.stuks { width: 3.6em !important; background: var(--veld); border-radius: 8px; font-weight: 600; margin-right: 6px; }
 .teller button { width: 30px; height: 30px; border: 0; border-radius: 50%; background: var(--lijn); color: inherit; font-size: 1.05rem; line-height: 1; padding: 0; }
 .teller input { width: 4.2em !important; flex: none; border: 0; background: none; text-align: center; font: inherit; font-variant-numeric: tabular-nums; padding: 4px 0; color: inherit; }
 .boodschap.met-teller { grid-template-columns: 30px minmax(0,1fr) auto; grid-template-areas: 'vink info prijs' '. teller teller'; row-gap: 4px; }
@@ -1364,7 +1365,7 @@ function gewichtBlok(p, i) {
     <label class="rij"><span>Nog over</span><div class="duo"><input class="rechtsuit" data-gw="aantal" data-i="${i}" inputmode="decimal" value="${typGetal(num(v.aantal))}" autocomplete="off" style="font-weight:600"><span class="eenheidje">${p.eenheid}</span></div></label>
     <div class="gewicht"><div class="balk">${[1, 2, 3, 4].map((k) => `<button data-balk="${k}" data-i="${i}" aria-label="Nog ${['een kwart', 'de helft', 'driekwart', 'alles'][k - 1]} over"><i></i></button>`).join('')}</div>
       <div class="balk-onder"><span data-deel="${i}"></span><button class="mini" data-balk="0" data-i="${i}">Op</button></div></div>
-    ${['g', 'kg'].includes(p.eenheid) ? `<div class="rij" data-stukrij="${i}" hidden><span>Per stuk</span><div class="teller"><output data-stuks="${i}"></output><div class="knoppen"><button class="rond" data-stuk="-1" data-i="${i}" aria-label="1 stuk minder">−</button><button class="rond" data-stuk="1" data-i="${i}" aria-label="1 stuk meer">+</button></div></div></div>` : ''}`;
+    ${['g', 'kg'].includes(p.eenheid) ? `<div class="rij"><span>Aantal stuks</span><div class="teller"><span class="eenheidje">±</span><input class="stuks" data-stuks="${i}" inputmode="numeric" placeholder="tel na" autocomplete="off" aria-label="Aantal stuks, ongeveer"><div class="knoppen" data-stukknop><button class="rond" data-stuk="-1" data-i="${i}" aria-label="1 stuk minder">−</button><button class="rond" data-stuk="1" data-i="${i}" aria-label="1 stuk meer">+</button></div></div></div>` : ''}`;
 }
 /** Getal voor in een invulveld: komma, geen punt voor duizendtallen (1.000 zou als 1 gelezen worden). */
 const typGetal = (n) => String(rond3(n)).replace('.', ',');
@@ -1376,8 +1377,9 @@ function gewichtBij(p) {
   form.querySelectorAll('.balk button').forEach((el) => { const v = p.verpakkingen[el.dataset.i], vol = volVan(v);
     el.firstElementChild.style.width = `${Math.max(0, Math.min(1, (vol ? num(v.aantal) / vol : 0) * 4 - Number(el.dataset.balk) + 1)) * 100}%`; });
   form.querySelectorAll('[data-deel]').forEach((el) => { el.textContent = deelTekst(p.verpakkingen[el.dataset.deel]); });
-  form.querySelectorAll('[data-stukrij]').forEach((el) => { el.hidden = !(num(p.stukGewicht) > 0); }); // pas als bekend is wat 1 stuk weegt
-  form.querySelectorAll('[data-stuks]').forEach((el) => { el.textContent = `± ${getal(ongeveerStuks(p, num(p.verpakkingen[el.dataset.stuks].aantal)))} stuks`; });
+  form.querySelectorAll('[data-stukknop]').forEach((el) => { el.hidden = !(num(p.stukGewicht) > 0); }); // pas als bekend is wat 1 stuk weegt
+  form.querySelectorAll('[data-stuks]').forEach((el) => { if (el !== document.activeElement) el.value = num(p.stukGewicht) ? ongeveerStuks(p, num(p.verpakkingen[el.dataset.stuks].aantal)) : ''; });
+  const sg = form.querySelector('[data-veld="stukGewicht"]'); if (sg && sg !== document.activeElement) sg.value = p.stukGewicht ? typGetal(num(p.stukGewicht)) : '';
   const st = $('#stuks-uitleg'), n = ongeveerStuks(p, voorraad(p)); if (st) st.textContent = n && E.soort !== 'sjabloon' ? `Je hebt er nu ongeveer ${getal(n)}.` : '';
 }
 /** Keuzemenu Bijhouden: '' is tellen (de standaard), kg/g/l/ml is wegen of meten. Van tellen naar wegen: 1 zak van 2 kg wordt
@@ -1428,7 +1430,7 @@ function tekenFormulier() {
     ${los ? gewichtBlok(p, 0) : `<div class="rij"><span>Hoeveelheid</span><div class="teller"><output id="f-aantal">${getal(aantal)} ${esc(p.eenheid)}</output><div class="knoppen"><button class="rond" data-actie="min" aria-label="Minder">−</button><button class="rond" data-actie="plus" aria-label="Meer">+</button></div></div></div>`}
     ${opGewicht(p) ? '' : `<label class="rij"><span>Eenheid</span><select data-kies="eenheid">${opties(S.instellingen.eenheden, p.eenheid)}</select></label>`}
     ${opGewicht(p) && ['g', 'kg'].includes(p.eenheid) ? `<label class="rij"><span>1 stuk weegt</span><div class="duo"><input class="rechtsuit" data-veld="stukGewicht" inputmode="decimal" value="${esc(p.stukGewicht || '')}" placeholder="mag leeg"><span class="eenheidje">g</span></div></label>
-    <div class="hulp" style="padding-top:0">Handig om per stuk te verminderen, en voor recepten met bv. “3 uien”. <span id="stuks-uitleg"></span></div>` : ''}
+    <div class="hulp" style="padding-top:0">Gebruikt? Tik op − bij Aantal stuks. Nageteld en klopt het niet? Typ daar het juiste aantal: het gewicht blijft, en wat 1 stuk weegt past zich aan. <span id="stuks-uitleg"></span></div>` : ''}
     ${['g', 'kg', 'ml', 'l'].includes(p.eenheid) ? '' : `<div class="rij"><span>Inhoud per ${esc(p.eenheid)}</span><div class="duo"><input class="rechtsuit" data-veld="inhoud" inputmode="decimal" value="${esc(p.inhoud)}" placeholder="bv. 500"><select data-kies="inhoudEenheid">${opties(INHOUDEENHEDEN, p.inhoudEenheid)}</select></div></div>`}
     <div class="rij"><span>Uitlekgewicht</span><button class="schakel" role="switch" aria-checked="${!!p.uitlekgewicht}" data-schakel="uitlekgewicht" aria-label="Het gewicht is het uitlekgewicht"></button></div>
     <label class="rij"><span>Categorie</span><select data-kies="categorie">${opties(S.instellingen.categorieen, p.categorie)}</select></label>
@@ -1566,6 +1568,12 @@ form.addEventListener('input', (e) => {
     if (t.dataset.gw === 'vol') v.aantal = n; // iets nieuws gekocht: nog helemaal vol
     v.vol = t.dataset.gw === 'vol' ? n : volVan(v); if (t.dataset.gw === 'aantal') v.aantal = n;
   }
+  else if (t.dataset.stuks != null) { // nageteld: het gewicht klopt, dus past het gewicht van 1 stuk zich aan
+    const n = Math.round(num(t.value)), v = p.verpakkingen[t.dataset.stuks];
+    if (!(n > 0)) return;
+    if (!num(v.aantal)) return melding('Vul eerst in hoeveel je gekocht hebt');
+    p.stukGewicht = Math.round(num(v.aantal) * (p.eenheid === 'kg' ? 1000 : 1) / n * 10) / 10;
+  }
   else if (t.dataset.vpveld) p.verpakkingen[t.dataset.vp][t.dataset.vpveld] = num(t.value);
   else if (t.dataset.prijs) p.prijzen[t.dataset.prijs] = t.value.trim() === '' ? '' : num(t.value);
   else if (t.dataset.voeding) p.voeding[t.dataset.voeding] = num(t.value);
@@ -1613,7 +1621,9 @@ form.addEventListener('click', async (e) => {
   if (t.dataset.stuk) { // 1 stuk minder of meer: het gewicht van 1 stuk eraf of erbij
     const v = p.verpakkingen[t.dataset.i], een = num(p.stukGewicht) / (p.eenheid === 'kg' ? 1000 : 1);
     if (t.dataset.stuk === '-1' && !num(v.aantal)) return melding('Er is niets meer over');
-    v.vol = volVan(v); v.aantal = Math.max(0, rond3(num(v.aantal) + een * Number(t.dataset.stuk))); wijzig(); return werkAfgeleidBij();
+    v.vol = volVan(v);
+    v.aantal = t.dataset.stuk === '-1' && ongeveerStuks(p, num(v.aantal)) <= 1 ? 0 : rond3(num(v.aantal) + een * Number(t.dataset.stuk)); // het laatste stuk: op, ook als er door afronden nog enkele grammen staan
+    wijzig(); return werkAfgeleidBij();
   }
   if (t.dataset.balk) {
     const v = p.verpakkingen[t.dataset.i], vol = volVan(v);
@@ -3343,7 +3353,7 @@ async function meldingZetten(aan) {
 $('#instellingen-knop').addEventListener('click', () => openLaag(instellingenScherm()));
 
 /* ================= opstarten ================= */
-const APP_VERSIE = 123;
+const APP_VERSIE = 124;
 const TABS = ['voorraad', 'boodschappen', 'catalogus', 'recepten', 'planner'];
 function hashVolgen() {
   const h = location.hash.slice(1);

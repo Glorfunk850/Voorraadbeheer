@@ -30,10 +30,10 @@ const controle = (ok, tekst) => { console.log(ok ? 'OK  ' : 'FOUT', tekst); if (
   controle(!(await pg.isVisible('[data-stuk="-1"]')), 'zonder gewicht per stuk: geen knoppen per stuk');
   await pg.fill('[data-veld="stukGewicht"]', '100');
   await pg.click('[data-stuk="-1"]');
-  controle(await pg.inputValue('[data-gw="aantal"]') === '1,9' && await pg.inputValue('[data-gw="vol"]') === '2' && await pg.textContent('[data-stuks]') === '± 19 stuks', '1 stuk minder: 1,9 kg van de 2 kg, ± 19 stuks');
+  controle(await pg.inputValue('[data-gw="aantal"]') === '1,9' && await pg.inputValue('[data-gw="vol"]') === '2' && await pg.inputValue('[data-stuks]') === '19', '1 stuk minder: 1,9 kg van de 2 kg, ± 19 stuks');
   await foto('4-stuk');
   for (let k = 0; k < 19; k++) await pg.click('[data-stuk="-1"]');
-  controle(await pg.inputValue('[data-gw="aantal"]') === '0' && await pg.textContent('[data-stuks]') === '± 0 stuks', '20 keer 1 stuk minder: precies op');
+  controle(await pg.inputValue('[data-gw="aantal"]') === '0' && await pg.inputValue('[data-stuks]') === '0', '20 keer 1 stuk minder: precies op');
   await pg.click('[data-stuk="1"]');
   controle(await pg.inputValue('[data-gw="aantal"]') === '0,1', '1 stuk meer: 0,1 kg');
   await pg.click('[data-balk="4"]');
@@ -50,6 +50,21 @@ const controle = (ok, tekst) => { console.log(ok ? 'OK  ' : 'FOUT', tekst); if (
   controle(p && p.e === 'kg' && p.v[0][0] === 2 && p.per === 'kg', `bewaard als 2 kg (${JSON.stringify(p)})`);
   controle(/2 kg\s*± 20 stuks/.test(await pg.textContent('#weergave')), 'in de lijst: 2 kg, ± 20 stuks');
   await foto('2-lijst');
+
+  // nageteld: 2 kg, de app denkt 18 stuks, in het echt 15
+  await nieuw({ naam: 'Rode uien', eenheid: 'kg', weeg: true, stukGewicht: 111, verpakkingen: [{ id: 'ru', plaats: '', aantal: 2, vol: 2, datum: '', type: 'THT', geopend: false }] });
+  controle(await pg.inputValue('[data-stuks]') === '18', '2 kg met 111 g per ui: ± 18 stuks');
+  await pg.click('[data-stuks]'); await pg.keyboard.press('Control+A'); await pg.keyboard.type('15', { delay: 40 });
+  controle(await pg.inputValue('[data-veld="stukGewicht"]') === '133,3' && await pg.inputValue('[data-gw="aantal"]') === '2', '15 typen: 1 stuk weegt 133,3 g, het gewicht blijft 2 kg');
+  await foto('5-nageteld');
+  const reeks = [];
+  for (let k = 0; k < 15; k++) { await pg.click('[data-stuk="-1"]'); reeks.push(await pg.inputValue('[data-stuks]')); }
+  controle(reeks.join() === '14,13,12,11,10,9,8,7,6,5,4,3,2,1,0' && await pg.inputValue('[data-gw="aantal"]') === '0', `15 keer 1 stuk minder: telt netjes af tot op (${reeks})`);
+  await pg.evaluate(() => sluitEditor());
+  await nieuw({ naam: 'Tomaatjes', eenheid: 'g', weeg: true, verpakkingen: [{ id: 'to', plaats: '', aantal: 500, vol: 500, datum: '', type: 'THT', geopend: false }] });
+  await pg.fill('[data-stuks]', '40');
+  controle(await pg.inputValue('[data-veld="stukGewicht"]') === '12,5' && await pg.isVisible('[data-stuk="-1"]'), 'zonder gewicht per stuk: 40 tellen op 500 g is 12,5 g');
+  await pg.evaluate(() => sluitEditor());
 
   // recept met stuks
   const rec = await pg.evaluate(() => {
