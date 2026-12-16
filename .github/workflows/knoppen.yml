@@ -35,3 +35,5 @@ jobs:
         run: node test/planner-recept.test.cjs
       - name: Producten op zicht (kg, g, l, ml)
         run: node test/gewicht.test.cjs
+      - name: Hele verpakkingen op de boodschappenlijst
+        run: node test/verpakking.test.cjs

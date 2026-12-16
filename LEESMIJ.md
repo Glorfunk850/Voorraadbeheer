@@ -32,7 +32,9 @@ iconen (installeren), `sync-adres.js` (adres van je synchronisatieserver), de ma
 - **Boodschappen** per winkel, afvinken en **in voorraad zetten**. Per boodschap kies je zelf het aantal (− / +), maar nooit
   minder dan nodig om terug aan het minimum te komen. Een product onder het minimum komt op de lijst met
   wat ontbreekt tot het minimum. Dat aantal past zich vanzelf aan als de voorraad of het minimum verandert;
-  wat je zelf meer of minder koos, blijft behouden.
+  wat je zelf meer of minder koos, blijft behouden. Producten op zicht komen erop in **hele verpakkingen**: zakt een zak uien van
+  2 kg onder het minimum, dan komt er 2 kg op de lijst, ook als de zak helemaal op is.
+  Bij producten die je per stuk of gewicht telt, vul je daarvoor zelf in wat er *per verpakking* in zit (bv. 10 eieren).
 - **Catalogus**: sjablonen per merk, grootte en inhoud. Een sjabloon heeft **hetzelfde minimum** als het product in je voorraad: pas je het
   aan in de catalogus of in de voorraad, dan verandert de andere kant mee. Een sjabloon bewerken (ook de naam) of met **+ Voorraad** in
   je voorraad zetten. Een naam wijzigen in de voorraad of de catalogus past de andere kant mee aan, zonder dubbels.
