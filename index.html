@@ -1015,8 +1015,10 @@ const bewaarAlles = () => {
 const ui = { tab: 'voorraad', zoek: '', winkelfilter: 'Alles', dichteGroepen: {}, catZoek: '', rf: { zoek: '', fav: false, inHuis: false, soort: '' }, week: 0, schermAan: T.scherm !== 'nooit' };
 
 /* ---------- rekenen ---------- */
-/** Producten die je niet telt maar weegt of meet (uien, kerstomaten, bloem, olie …): de eenheid is kg, g, l of ml. */
-const opGewicht = (p) => ['g', 'kg', 'ml', 'l'].includes(p.eenheid);
+/** Producten die je niet telt maar weegt of meet (uien, kerstomaten, bloem, olie …): de eenheid is kg, g, l of ml. Staat standaard
+ *  uit: je zet het per product aan met het keuzemenu Bijhouden (p.weeg). */
+const opGewicht = (p) => !!p.weeg && ['g', 'kg', 'ml', 'l'].includes(p.eenheid);
+const WIJZEN = [['', 'Tellen'], ['kg', 'Wegen in kg'], ['g', 'Wegen in g'], ['l', 'Meten in l'], ['ml', 'Meten in ml']];
 /** Hoeveel er in een verpakking zat toen ze vol was (vol), voor de balk "Nog over"; zonder dat gegeven: wat er nu in zit. */
 const volVan = (v) => Math.max(num(v.vol), num(v.aantal));
 const SNEL = { kg: [0.5, 1, 2, 5], g: [250, 500, 750, 1000], l: [0.5, 1, 1.5, 2], ml: [250, 500, 750, 1000] };
@@ -1024,7 +1026,7 @@ const deelTekst = (v) => { const vol = volVan(v), d = vol ? num(v.aantal) / vol 
   return !d ? 'Niets meer over' : d > 0.99 ? 'Vol' : d > 0.87 ? 'Bijna vol' : d > 0.62 ? 'Ongeveer driekwart' : d > 0.37 ? 'Ongeveer de helft' : d > 0.12 ? 'Ongeveer een kwart' : 'Bijna op'; };
 /** Ongeveer hoeveel stuks een gewicht is; 0 zonder gewicht per stuk. */
 function ongeveerStuks(p, hoeveel) {
-  const per = num(p.stukGewicht); if (!per || !['g', 'kg'].includes(p.eenheid) || !(hoeveel > 0)) return 0;
+  const per = num(p.stukGewicht); if (!per || !opGewicht(p) || !['g', 'kg'].includes(p.eenheid) || !(hoeveel > 0)) return 0;
   return Math.max(1, Math.round(hoeveel * (p.eenheid === 'kg' ? 1000 : 1) / per));
 }
 const voorraad = (p) => p.verpakkingen.filter((v) => !v.geopend).reduce((s, v) => s + num(v.aantal), 0);
@@ -1107,8 +1109,8 @@ function ondergrens(b) {
 }
 const rond3 = (n) => Math.round(n * 1000) / 1000;
 /** Hoeveel er van p op de lijst komt: wat ontbreekt tot het minimum, minstens 1 (grote verpakking: genoeg verpakkingen). */
-const lijstAantal = (p, groot) => groot ? Math.max(1, tekortAantal(p, true)) : rond3(tekortAantal(p, false) || (['g', 'ml'].includes(p.eenheid) ? 500 : 1));
-const boodschapStap = (b) => ['g', 'ml'].includes(b.eenheid) ? 100 : 1; // per gram tellen heeft geen zin
+const lijstAantal = (p, groot) => groot ? Math.max(1, tekortAantal(p, true)) : rond3(tekortAantal(p, false) || (opGewicht(p) && ['g', 'ml'].includes(p.eenheid) ? 500 : 1));
+const boodschapStap = (b) => { const p = ['g', 'ml'].includes(b.eenheid) && S.producten.find((x) => x.id === b.productId); return p && opGewicht(p) ? 100 : 1; }; // per gram heeft geen zin
 function nieuweBoodschap(p, auto) {
   const groot = p.groot && p.grootNaam;
   return { id: id(), productId: p.id, naam: p.naam + (groot ? ` (${p.grootNaam})` : ''), aantal: lijstAantal(p, !!groot), extra: 0,
@@ -1375,27 +1377,32 @@ function gewichtBij(p) {
   form.querySelectorAll('[data-deel]').forEach((el) => { el.textContent = deelTekst(p.verpakkingen[el.dataset.deel]); });
   const st = $('#stuks-uitleg'), n = ongeveerStuks(p, voorraad(p)); if (st) st.textContent = n && E.soort !== 'sjabloon' ? `Je hebt er nu ongeveer ${getal(n)}.` : '';
 }
-/** Een andere eenheid kiezen. Van tellen naar wegen: 1 zak van 2 kg wordt 2 kg; is de inhoud niet bekend, dan vul je het gewicht zelf in. */
-function zetEenheid(p, nieuw) {
-  const oud = p.eenheid; if (oud === nieuw) return;
-  const was = opGewicht(p); p.eenheid = nieuw; const nu = opGewicht(p);
-  if (was === nu) return;
-  if (!nu) { // terug naar tellen: zoals het daarnet was
-    for (const v of p.verpakkingen) { v.aantal = E.geteld?.aantallen[v.id] ?? 1; delete v.vol; }
-    if (E.geteld) { p.prijzen = E.geteld.prijzen; p.prijsPer = E.geteld.prijsPer; p.minimum = E.geteld.minimum; }
+/** Keuzemenu Bijhouden: '' is tellen (de standaard), kg/g/l/ml is wegen of meten. Van tellen naar wegen: 1 zak van 2 kg wordt
+ *  2 kg; is de inhoud niet bekend, dan vul je het gewicht zelf in. Terug naar tellen: alles zoals het daarnet was. */
+function zetWijze(p, nieuw) {
+  const was = opGewicht(p), oud = p.eenheid;
+  if (nieuw === (was ? oud : '')) return;
+  if (!nieuw) {
+    p.weeg = false;
+    const g = E.geteld;
+    for (const v of p.verpakkingen) { if (g) v.aantal = g.aantallen[v.id] ?? 1; delete v.vol; }
+    if (g) Object.assign(p, { eenheid: g.eenheid, prijzen: g.prijzen, prijsPer: g.prijsPer, minimum: g.minimum });
+    E.geteld = null;
     return;
   }
-  E.geteld = { aantallen: Object.fromEntries(p.verpakkingen.map((v) => [v.id, num(v.aantal)])), prijzen: { ...p.prijzen }, prijsPer: p.prijsPer, minimum: p.minimum };
+  if (!was) E.geteld = { eenheid: oud, aantallen: Object.fromEntries(p.verpakkingen.map((v) => [v.id, num(v.aantal)])), prijzen: { ...p.prijzen }, prijsPer: p.prijsPer, minimum: p.minimum };
   const massa = (e) => ['g', 'kg'].includes(e) ? 'm' : ['ml', 'l'].includes(e) ? 'v' : '';
-  const perBasis = num(p.inhoud) && massa(p.inhoudEenheid) === massa(nieuw) ? basis(num(p.inhoud), p.inhoudEenheid) : 0; // inhoud in g of ml
-  const per = perBasis / basis(1, nieuw), prijsPer = massa(nieuw) === 'm' ? 'kg' : 'l';
-  for (const v of p.verpakkingen) { v.aantal = rond3(num(v.aantal) * per); v.vol = 0; }
+  const pak = isPak(oud);
+  // hoeveel g of ml er in één oude eenheid zit; 0 als dat niet bekend is
+  const perBasis = !pak ? (massa(oud) === massa(nieuw) ? basis(1, oud) : 0) : num(p.inhoud) && massa(p.inhoudEenheid) === massa(nieuw) ? basis(num(p.inhoud), p.inhoudEenheid) : 0;
+  const per = perBasis / basis(1, nieuw);
+  p.weeg = true; p.eenheid = nieuw;
+  for (const v of p.verpakkingen) { v.aantal = rond3(num(v.aantal) * per); v.vol = rond3(num(v.vol) * per); }
   const prijzen = Object.values(p.prijzen || {}).some((x) => num(x));
-  if (per) {
-    p.minimum = rond3(num(p.minimum) * per);
-    if (!['kg', 'l'].includes(p.prijsPer)) for (const w of Object.keys(p.prijzen)) if (num(p.prijzen[w])) p.prijzen[w] = Math.round(num(p.prijzen[w]) * 100000 / perBasis) / 100;
-  }
-  if (per || !prijzen) p.prijsPer = prijsPer;
+  if (per) p.minimum = rond3(num(p.minimum) * per);
+  if (per && pak && !['kg', 'l'].includes(p.prijsPer)) for (const w of Object.keys(p.prijzen)) if (num(p.prijzen[w])) p.prijzen[w] = Math.round(num(p.prijzen[w]) * 100000 / perBasis) / 100;
+  if ((per && pak) || !prijzen) p.prijsPer = massa(nieuw) === 'm' ? 'kg' : 'l';
+  if (per && !pak) return;
   const nakijken = [p.minimumAan && 'het minimum', prijzen && 'de prijs'].filter(Boolean).join(' en ');
   melding(per ? `Omgerekend: ${getal(num(p.inhoud))} ${p.inhoudEenheid} per ${oud}` : [E.soort !== 'sjabloon' && 'Vul in hoeveel je gekocht hebt', nakijken && `Kijk ook ${nakijken} na`].filter(Boolean).join('. ') || `Nu in ${nieuw}`);
 }
@@ -1414,10 +1421,10 @@ function tekenFormulier() {
     ${E.nieuw ? '<div id="suggesties"></div>' : ''}
     <label class="rij"><span>Merk</span><input data-veld="merk" value="${esc(p.merk)}" placeholder="mag leeg"></label>
     <div class="rij"><span>Verpakking</span><div class="segment">${[['', 'Niet opgegeven'], ['klein', 'Klein'], ['middel', 'Middel'], ['groot', 'Groot']].map(([k, t]) => `<button class="${(p.grootte || '') === k ? 'aan' : ''}" data-grootte="${k}">${t}</button>`).join('')}</div></div>
+    <label class="rij"><span>Bijhouden</span><select data-kies="wijze">${WIJZEN.map(([k, t]) => `<option value="${k}"${(opGewicht(p) ? p.eenheid : '') === k ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
     ${los ? gewichtBlok(p, 0) : `<div class="rij"><span>Hoeveelheid</span><div class="teller"><output id="f-aantal">${getal(aantal)} ${esc(p.eenheid)}</output><div class="knoppen"><button class="rond" data-actie="min" aria-label="Minder">−</button><button class="rond" data-actie="plus" aria-label="Meer">+</button></div></div></div>`}
-    <label class="rij"><span>Eenheid</span><select data-kies="eenheid">${opties(S.instellingen.eenheden, p.eenheid)}</select></label>
-    ${p.eenheid === 'stuks' ? `<div class="rij"><span>Niet te tellen?</span><div class="schakel-groep"><button class="mini" data-weeg="kg">Weeg in kg</button><button class="mini" data-weeg="g">Weeg in g</button></div></div>` : ''}
-    ${['g', 'kg'].includes(p.eenheid) ? `<label class="rij"><span>1 stuk weegt</span><div class="duo"><input class="rechtsuit" data-veld="stukGewicht" inputmode="decimal" value="${esc(p.stukGewicht || '')}" placeholder="mag leeg"><span class="eenheidje">g</span></div></label>
+    ${opGewicht(p) ? '' : `<label class="rij"><span>Eenheid</span><select data-kies="eenheid">${opties(S.instellingen.eenheden, p.eenheid)}</select></label>`}
+    ${opGewicht(p) && ['g', 'kg'].includes(p.eenheid) ? `<label class="rij"><span>1 stuk weegt</span><div class="duo"><input class="rechtsuit" data-veld="stukGewicht" inputmode="decimal" value="${esc(p.stukGewicht || '')}" placeholder="mag leeg"><span class="eenheidje">g</span></div></label>
     <div class="hulp" style="padding-top:0">Alleen nodig als een recept stuks vraagt, bv. “3 uien”. <span id="stuks-uitleg"></span></div>` : ''}
     ${['g', 'kg', 'ml', 'l'].includes(p.eenheid) ? '' : `<div class="rij"><span>Inhoud per ${esc(p.eenheid)}</span><div class="duo"><input class="rechtsuit" data-veld="inhoud" inputmode="decimal" value="${esc(p.inhoud)}" placeholder="bv. 500"><select data-kies="inhoudEenheid">${opties(INHOUDEENHEDEN, p.inhoudEenheid)}</select></div></div>`}
     <div class="rij"><span>Uitlekgewicht</span><button class="schakel" role="switch" aria-checked="${!!p.uitlekgewicht}" data-schakel="uitlekgewicht" aria-label="Het gewicht is het uitlekgewicht"></button></div>
@@ -1574,7 +1581,7 @@ form.addEventListener('change', (e) => {
     } else if (t.dataset.veld) p[t.dataset.veld] = t.value;
     wijzig(); return werkAfgeleidBij();
   }
-  if (t.dataset.kies === 'eenheid') zetEenheid(p, t.value);
+  if (t.dataset.kies === 'wijze') zetWijze(p, t.value);
   else if (t.dataset.kies) p[t.dataset.kies] = t.value;
   else if (t.dataset.vpkies) p.verpakkingen[t.dataset.vp][t.dataset.vpkies] = t.value;
   else if (t.dataset.erbij != null && t.value) p.prijzen[t.value] = '';
@@ -1599,7 +1606,6 @@ form.addEventListener('click', async (e) => {
     const sj = S.catalogus.find((c) => c.id === t.dataset.kiesSjabloon); if (!sj) return;
     vulUitSjabloon(sj); return melding(`Ingevuld: ${sj.naam}${sj.merk ? ' · ' + sj.merk : ''}${sj.grootte ? ' (' + sj.grootte + ')' : ''}. Pas aan wat nodig is.`);
   }
-  if (t.dataset.weeg) { zetEenheid(p, t.dataset.weeg); wijzig(); tekenFormulier(); form.querySelector('[data-gw="vol"]')?.focus(); return; }
   if (t.dataset.snel) { const v = p.verpakkingen[t.dataset.i]; v.aantal = v.vol = Number(t.dataset.snel); wijzig(); return werkAfgeleidBij(); }
   if (t.dataset.balk) {
     const v = p.verpakkingen[t.dataset.i], vol = volVan(v);
@@ -1750,7 +1756,7 @@ function verpakkingenErbij(doel, bron) {
  *  andere over (barcode, prijzen …). De boodschappen van het weggehaalde product gaan naar het bestaande. */
 function samenvoegenIn(doel, weg) {
   verpakkingenErbij(doel, weg);
-  for (const k of ['barcode', 'notitie', 'favoriet', 'grootNaam', 'stukGewicht']) if (!doel[k] && weg[k]) doel[k] = weg[k];
+  for (const k of ['barcode', 'notitie', 'favoriet', 'grootNaam', 'stukGewicht', 'weeg']) if (!doel[k] && weg[k]) doel[k] = weg[k];
   if (!num(doel.inhoud) && num(weg.inhoud)) { doel.inhoud = weg.inhoud; doel.inhoudEenheid = weg.inhoudEenheid; }
   if (!doel.voeding && weg.voeding) doel.voeding = structuredClone(weg.voeding);
   doel.prijzen = { ...(weg.prijzen || {}), ...Object.fromEntries(Object.entries(doel.prijzen || {}).filter(([, w]) => num(w))) };
@@ -1986,7 +1992,7 @@ function nodig(ing, factor, p) { // in de eenheid van het product; null = niet o
   const h = num(ing.hoeveelheid) * factor; if (!h) return null;
   if (ing.eenheid === p.eenheid) return h;
   if ((!ing.eenheid || ing.eenheid === 'stuks') && isPak(p.eenheid)) return h;
-  if ((!ing.eenheid || ing.eenheid === 'stuks') && ['g', 'kg'].includes(p.eenheid)) { // "3 uien" van een voorraad in kg
+  if ((!ing.eenheid || ing.eenheid === 'stuks') && opGewicht(p) && ['g', 'kg'].includes(p.eenheid)) { // "3 uien" van een voorraad in kg
     const per = num(p.stukGewicht); return per ? rond3(h * per / (p.eenheid === 'kg' ? 1000 : 1)) : null;
   }
   const b = basis(h, ing.eenheid); if (b == null) return null;
@@ -2035,7 +2041,7 @@ function afboeken(p, n) {
   const dichte = () => p.verpakkingen.filter((v) => !v.geopend && num(v.aantal) > 0).sort((a, b) => (a.datum || '9').localeCompare(b.datum || '9'));
   if (!isPak(p.eenheid)) {
     let rest = n;
-    for (const v of [...p.verpakkingen.filter((v) => v.geopend), ...dichte()]) { const af = Math.min(num(v.aantal), rest); v.vol = volVan(v); v.aantal = rond3(num(v.aantal) - af); rest -= af; if (rest <= 0) break; }
+    for (const v of [...p.verpakkingen.filter((v) => v.geopend), ...dichte()]) { const af = Math.min(num(v.aantal), rest); if (opGewicht(p)) v.vol = volVan(v); v.aantal = rond3(num(v.aantal) - af); rest -= af; if (rest <= 0) break; }
     return opruimen();
   }
   let rest = n;

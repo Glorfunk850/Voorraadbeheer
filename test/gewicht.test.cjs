@@ -22,7 +22,8 @@ const controle = (ok, tekst) => { console.log(ok ? 'OK  ' : 'FOUT', tekst); if (
   // uien: nieuw product, van stuks naar kg
   await nieuw({ naam: 'Uien' });
   await foto('0-stuks');
-  await pg.click('[data-weeg="kg"]');
+  controle(await pg.inputValue('[data-kies="wijze"]') === '' && await pg.textContent('#f-aantal') === '1 stuks' && await pg.locator('.balk, [data-veld="stukGewicht"]').count() === 0, 'nieuw product: standaard tellen, wegen staat uit');
+  await pg.selectOption('[data-kies="wijze"]', 'kg');
   controle(await pg.inputValue('[data-gw="vol"]') === '', 'van stuks naar kg: het gewicht is leeg, niet "1 kg"');
   await pg.click('[data-snel="2"]');
   controle(await pg.inputValue('[data-gw="aantal"]') === '2', 'tik op 2 kg: 2 kg nog over');
@@ -54,33 +55,35 @@ const controle = (ok, tekst) => { console.log(ok ? 'OK  ' : 'FOUT', tekst); if (
 
   // kerstomaten: zelf typen, met komma, en zelf gewogen rest
   await nieuw({ naam: 'Kerstomaten' });
-  await pg.click('[data-weeg="g"]');
+  await pg.selectOption('[data-kies="wijze"]', 'g');
   await pg.locator('[data-gw="vol"]').pressSequentially('400');
   await pg.fill('[data-gw="aantal"]', '150');
   controle(await pg.inputValue('[data-gw="vol"]') === '400', 'rest zelf gewogen: gekocht blijft 400 g');
   await pg.click('#bewaar'); await pg.waitForTimeout(300);
   p = await bewaard('Kerstomaten'); controle(p.v[0][0] === 150 && p.v[0][1] === 400, `kerstomaten: 150 g van 400 g (${JSON.stringify(p.v)})`);
-  await nieuw({ naam: 'Aardappelen', eenheid: 'kg' });
+  await nieuw({ naam: 'Aardappelen', eenheid: 'kg', weeg: true, verpakkingen: [{ id: 'q', plaats: '', aantal: 0, datum: '', type: 'THT', geopend: false }] });
   await pg.fill('[data-gw="vol"]', '1,5'); await pg.click('#bewaar'); await pg.waitForTimeout(300);
   p = await bewaard('Aardappelen'); controle(p.v[0][0] === 1.5, '1,5 kg met een komma');
 
   // 1500 g: geen punt voor duizendtallen in het veld
-  await pg.evaluate(() => openEditor({ ...leegProduct(), naam: 'Rijst', eenheid: 'g', verpakkingen: [{ id: 'r', plaats: '', aantal: 1500, datum: '', type: 'THT', geopend: false }] }, false));
+  await pg.evaluate(() => openEditor({ ...leegProduct(), naam: 'Rijst', eenheid: 'g', weeg: true, verpakkingen: [{ id: 'r', plaats: '', aantal: 1500, datum: '', type: 'THT', geopend: false }] }, false));
   controle(await pg.inputValue('[data-gw="vol"]') === '1500', '1500 g staat als 1500 in het veld');
   await pg.evaluate(() => sluitEditor());
 
   // bestaand product per zak: omrekenen met de inhoud, en terug
   await nieuw({ naam: 'Bloem', eenheid: 'zak', inhoud: 2, inhoudEenheid: 'kg', prijsPer: 'zak', prijzen: { Aldi: 3 }, minimumAan: true, minimum: 1, verpakkingen: [{ id: 'a', plaats: '', aantal: 3, datum: '', type: 'THT', geopend: false }] });
-  await pg.selectOption('[data-kies="eenheid"]', 'kg');
+  await pg.selectOption('[data-kies="wijze"]', 'kg');
   let w = await pg.evaluate(() => ({ a: E.p.verpakkingen[0].aantal, pr: E.p.prijzen.Aldi, per: E.p.prijsPer, m: E.p.minimum }));
   controle(w.a === 6 && w.pr === 1.5 && w.per === 'kg' && w.m === 2, `3 zakken van 2 kg: 6 kg, € 1,50/kg, minimum 2 kg (${JSON.stringify(w)})`);
-  await pg.selectOption('[data-kies="eenheid"]', 'zak');
+  await pg.selectOption('[data-kies="wijze"]', 'g');
+  controle(await pg.inputValue('[data-gw="aantal"]') === '6000', 'van kg naar g: 6000 g');
+  await pg.selectOption('[data-kies="wijze"]', '');
   w = await pg.evaluate(() => ({ a: E.p.verpakkingen[0].aantal, pr: E.p.prijzen.Aldi, per: E.p.prijsPer, m: E.p.minimum }));
   controle(w.a === 3 && w.pr === 3 && w.per === 'zak' && w.m === 1, `terug naar zak: alles zoals het was (${JSON.stringify(w)})`);
   await pg.evaluate(() => sluitEditor());
 
   // melk in liter, twee verpakkingen; een blik blijft gewoon geteld
-  await nieuw({ naam: 'Olie', eenheid: 'l', verpakkingen: [{ id: 'x', plaats: '', aantal: 1, datum: '2027-01-01', type: 'THT', geopend: false }, { id: 'y', plaats: '', aantal: 2, datum: '2027-05-01', type: 'THT', geopend: false }] });
+  await nieuw({ naam: 'Olie', eenheid: 'l', weeg: true, verpakkingen: [{ id: 'x', plaats: '', aantal: 1, datum: '2027-01-01', type: 'THT', geopend: false }, { id: 'y', plaats: '', aantal: 2, datum: '2027-05-01', type: 'THT', geopend: false }] });
   controle(await pg.locator('.balk').count() === 2, 'twee verpakkingen in liter: elk een eigen balk');
   await pg.locator('.balk').nth(1).locator('[data-balk="1"]').click();
   controle(await pg.textContent('#opvoorraad') === '1,5 l op voorraad', 'samen 1,5 l');
@@ -90,12 +93,21 @@ const controle = (ok, tekst) => { console.log(ok ? 'OK  ' : 'FOUT', tekst); if (
   controle(await pg.locator('.balk').count() === 0 && await pg.textContent('#f-aantal') === '1 blik', 'een blik: tellen zoals vroeger');
   await pg.evaluate(() => sluitEditor());
 
+  // bestaand product in kg zonder de keuze: alles zoals vroeger; aanzetten houdt het gewicht, uitzetten ook
+  await pg.evaluate(() => openEditor({ ...leegProduct(), naam: 'Suiker', eenheid: 'kg', verpakkingen: [{ id: 's', plaats: '', aantal: 3, datum: '', type: 'THT', geopend: false }] }, false));
+  controle(await pg.textContent('#f-aantal') === '3 kg' && await pg.locator('.balk').count() === 0, 'bestaand product in kg: blijft met − en +');
+  await pg.selectOption('[data-kies="wijze"]', 'kg');
+  controle(await pg.inputValue('[data-gw="aantal"]') === '3' && await pg.locator('[data-kies="eenheid"]').count() === 0, 'aanzetten: 3 kg blijft 3 kg');
+  await pg.selectOption('[data-kies="wijze"]', '');
+  controle(await pg.textContent('#f-aantal') === '3 kg', 'uitzetten: weer 3 kg met − en +');
+  await pg.evaluate(() => sluitEditor());
+
   // boodschappen: geen "1 g"
-  const l = await pg.evaluate(() => { const k = S.producten.find((x) => x.naam === 'Kerstomaten'); return { n: nieuweBoodschap({ ...k }, false).aantal, s: boodschapStap({ eenheid: 'g' }) }; });
-  controle(l.n === 500 && l.s === 100, 'op de lijst: 500 g, per 100 g meer of minder');
+  const l = await pg.evaluate(() => { const k = S.producten.find((x) => x.naam === 'Kerstomaten'); return { n: nieuweBoodschap({ ...k }, false).aantal, s: boodschapStap({ eenheid: 'g', productId: k.id }), u: nieuweBoodschap({ ...k, weeg: false }, false).aantal }; });
+  controle(l.n === 500 && l.s === 100 && l.u === 1, 'op de lijst: 500 g, per 100 g meer of minder');
 
   // sjabloon op gewicht opent zonder fouten
-  await pg.evaluate(() => openEditor({ ...leegProduct(), naam: 'Bananen', eenheid: 'kg' }, false, 'sjabloon'));
+  await pg.evaluate(() => openEditor({ ...leegProduct(), naam: 'Bananen', eenheid: 'kg', weeg: true }, false, 'sjabloon'));
   controle(await pg.locator('.balk').count() === 0, 'sjabloon: geen voorraadvelden');
   await b.close();
   console.log(fouten.length ? `\n${fouten.length} fout(en):\n${fouten.join('\n')}` : '\nAlles OK');

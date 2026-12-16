@@ -18,8 +18,8 @@ iconen (installeren), `sync-adres.js` (adres van je synchronisatieserver), de ma
   Voeg je een product toe dat al in je voorraad staat (zelfde naam, merk, grootte en eenheid), dan komt het er als
   extra verpakking bij, ook met een andere houdbaarheid: één product met het juiste aantal. Bestaande dubbels worden bij
   het opstarten samengevoegd. Een nieuw product dat nog niet in de catalogus staat, komt er vanzelf in.
-- **Wegen in plaats van tellen**: producten in kg, g, l of ml (uien, kerstomaten, bloem, olie …) vul je in op gewicht, met
-  een balk voor wat er nog over is. Met het gewicht van 1 stuk rekent de app "3 uien" uit een recept om.
+- **Wegen in plaats van tellen** (standaard uit, per product aan te zetten met het keuzemenu *Bijhouden*): uien,
+  kerstomaten, bloem, olie … vul je in op gewicht, met een balk voor wat er nog over is. Met het gewicht van 1 stuk rekent de app "3 uien" uit een recept om.
 - **Minimum**: zakt de voorraad eronder, dan komt het product vanzelf op de boodschappenlijst. Per merk, of
   **voor alle merken samen** (alle groottes, alleen klein, alleen middelgroot of alleen groot). *Bijkopen in bulk*: een zak of doos die
   je thuis over potten verdeelt.
