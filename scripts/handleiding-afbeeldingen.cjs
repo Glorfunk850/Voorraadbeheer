@@ -87,6 +87,10 @@ async function main() {
   await foto(A, 'product-uit-catalogus');
   await A.click('#sluit'); if (await A.locator('#sluier').isVisible()) await A.click('#dlg-ja');
 
+  // ---- een product op gewicht
+  await A.evaluate(() => openEditor({ ...leegProduct(), naam: 'Uien', categorie: S.instellingen.categorieen[0], eenheid: 'kg', weeg: true, stukGewicht: 100, verpakkingen: [{ id: 'ui', plaats: S.instellingen.plaatsen[0], aantal: 1, vol: 2, datum: '', type: 'THT', geopend: false }] }, false));
+  await foto(A, 'product-gewicht'); await A.evaluate(() => sluitEditor());
+
   // ---- een product bekijken en bewerken
   await A.locator('.product', { hasText: 'Melk halfvol' }).first().click(); await A.waitForTimeout(400);
   await foto(A, 'product');
