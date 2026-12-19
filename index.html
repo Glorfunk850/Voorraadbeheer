@@ -1189,6 +1189,9 @@ function minimumEen(p) {
   const open = S.boodschappen.find((b) => !b.af && (groep ? b.groepSleutel === groepSleutel(p) : b.productId === p.id && !b.groepSleutel));
   const tekort = p.minimumAan && minimumStand(p) < num(p.minimum);
   if (groep && tekort) losseMerkenWeg(groepLeden(p));
+  // afgevinkt (gekocht): niet terug op de lijst zolang je voorraad niet verandert
+  if (!tekort || rond3(minimumStand(p)) !== p.gekochtBij) delete p.gekochtBij;
+  if (tekort && !open && p.gekochtBij != null) return '';
   if (tekort && !open) { S.boodschappen.push(groep ? groepBoodschap(p) : nieuweBoodschap(p, true)); return 'toegevoegd'; }
   if (!tekort && open && open.auto) { S.boodschappen = S.boodschappen.filter((b) => b !== open); return 'weg'; }
   if (open && !groep) open.winkel = lijstWinkel(p);
@@ -1210,6 +1213,12 @@ function controleerMinimum(p) {
   // een oude groepsboodschap van dit product die niet meer klopt (minimum anders ingesteld): weg
   S.boodschappen = S.boodschappen.filter((b) => !(b.auto && !b.af && b.productId === p.id && b.groepSleutel && (!p.minimumAlleMerken || !p.minimumAan || b.groepSleutel !== groepSleutel(p))));
   return minimumEen(p);
+}
+/** Afgevinkt = gekocht: van de lijst, niet in voorraad. Het product komt pas terug op de lijst als je voorraad verandert. */
+function afvinken(b) {
+  S.boodschappen = S.boodschappen.filter((x) => x !== b);
+  const p = b.productId && S.producten.find((x) => x.id === b.productId);
+  if (p && b.auto) p.gekochtBij = rond3(minimumStand(p));
 }
 /** Kost van `aantal` in `eenheid` (die van de boodschap) bij een winkel; null als dat niet om te rekenen is. */
 function kostIn(p, winkel, aantal, eenheid) {
@@ -1343,7 +1352,6 @@ function tekenBoodschappen() {
   const lijst = S.boodschappen.filter((b) => ui.winkelfilter === 'Alles' || (boodschapWinkel(b) || 'Zonder winkel') === ui.winkelfilter)
     .sort((a, b) => a.af - b.af || a.naam.localeCompare(b.naam));
   const totaal = lijst.filter((b) => !b.af).reduce((s, b) => s + (boodschapPrijs(b) || 0), 0);
-  const af = S.boodschappen.filter((b) => b.af).length;
   $('#hoofdsub').textContent = `${S.boodschappen.filter((b) => !b.af).length} te kopen` + (totaal ? ` · ongeveer ${euro(totaal)}` : '');
   $('#weergave').innerHTML = `
     <form class="invoer" id="vrij"><input id="vrij-tekst" placeholder="bv. 2 l melk of brood" autocomplete="off" aria-label="Boodschap toevoegen"><button aria-label="Toevoegen">+</button></form>
@@ -1355,8 +1363,7 @@ function tekenBoodschappen() {
         <button class="info" data-boodschap="${b.id}"><span>${esc(b.naam)}${b.grootte ? ` <span class="grootte">${GROOTTE_TEKST[b.grootte] || esc(b.grootte)}</span>` : ''}</span><small>${[b.af ? getal(b.aantal) + ' ' + esc(b.eenheid) : '', b.alleMerken ? 'elk merk' + (() => { const q = !b.af && prijsBron(b)?.p; return q && (q.merk || num(q.inhoud)) ? ': ' + esc([q.merk, num(q.inhoud) ? getal(q.inhoud) + ' ' + q.inhoudEenheid : ''].filter(Boolean).join(' ')) : ''; })() : esc(b.merk ?? S.producten.find((x) => x.id === b.productId)?.merk ?? ''), esc(boodschapWinkel(b)), b.auto ? 'onder minimum' : '', (() => { const q = !b.groot && b.productId && S.producten.find((x) => x.id === b.productId); return q && q.eenheid === b.eenheid ? pakTekst(num(b.aantal), lijstPak(q), esc(b.eenheid)) : ''; })()].filter(Boolean).join(' · ')}</small></button>
         <span class="prijs">${pr != null ? `<b>${euro(pr)}</b>` : ep ? '' : b.productId && !b.groot ? 'geen prijs' : ''}${ep && (pr == null || num(b.aantal) !== 1 || !/^stuk/.test(b.eenheid)) ? `<small>${ep}</small>` : ''}</span>${teller}</div>`;
     }).join('') : '<div class="leeg">Je lijst is leeg. Producten onder hun minimum komen hier vanzelf.</div>'}</div>
-    ${af ? `<button class="breed" id="invoorraad">Afgevinkt in voorraad zetten (${af})</button>` : ''}
-    ${lijst.length ? '<div class="hulp" style="padding:0 6px">Tik op een naam om het product te openen. Met − en + of door het getal te typen kies je zelf hoeveel je koopt; onder wat het minimum vraagt kan niet. Een boodschap zonder product verdwijnt bij in voorraad zetten.</div>' : ''}`;
+    ${lijst.length ? '<div class="hulp" style="padding:0 6px">Tik op het rondje als je iets gekocht hebt: het verdwijnt van de lijst, je voorraad blijft zoals ze is. Tik op een naam om het product te openen. Met − en + of door het getal te typen kies je zelf hoeveel je koopt; onder wat het minimum vraagt kan niet.</div>' : ''}`;
 }
 
 function tekenCatalogus() {
@@ -1965,32 +1972,12 @@ $('#weergave').addEventListener('click', async (e) => {
     const stap = boodschapStap(b);
     zetAantal(b, t.dataset.plus ? num(b.aantal) + stap : num(b.aantal) - stap, !!t.dataset.min);
   }
-  else if (t.dataset.vink) { const b = S.boodschappen.find((x) => x.id === t.dataset.vink); b.af = !b.af; bewaarAlles(); teken(); }
+  else if (t.dataset.vink) { const b = S.boodschappen.find((x) => x.id === t.dataset.vink); if (!b) return; afvinken(b); bewaarAlles(); teken(); melding(`${b.naam} van je lijst gehaald`); }
   else if (t.dataset.boodschap) {
     const b = S.boodschappen.find((x) => x.id === t.dataset.boodschap);
     const p = b.productId && S.producten.find((x) => x.id === b.productId);
     if (p) openEditor(p, false);
     else if (await vraag(`${b.naam} van je lijst halen?`, 'Weghalen', true)) { S.boodschappen = S.boodschappen.filter((x) => x !== b); bewaarAlles(); teken(); }
-  }
-  else if (t.id === 'invoorraad') {
-    const af = S.boodschappen.filter((b) => b.af); let n = 0;
-    for (const b of af) {
-      const p = b.productId && S.producten.find((x) => x.id === b.productId);
-      if (!p) continue;
-      const erbij = b.groot ? num(p.grootVult) * b.aantal : b.aantal;
-      // op zicht: 2 zakken van 2 kg zijn 2 aparte verpakkingen, elk met hun eigen plaatjes
-      onthoudPak(p);
-      const pak = b.groot ? 0 : lijstPak(p), k = pak && opGewicht(p) && pakTekst(num(erbij), pak, p.eenheid) ? Math.round(num(erbij) / pak) : 1;
-      for (let i = 0; i < k; i++) {
-        const deel = k > 1 ? pak : erbij;
-        const dicht = p.verpakkingen.find((v) => !v.geopend && num(v.aantal) === 0);
-        if (dicht) Object.assign(dicht, { aantal: deel, vol: opGewicht(p) ? deel : 0, datum: '' }); else p.verpakkingen.push({ id: id(), plaats: p.verpakkingen[0]?.plaats || S.instellingen.plaatsen[0], aantal: deel, ...(opGewicht(p) ? { vol: deel } : {}), datum: '', type: 'THT', geopend: false });
-      }
-      p.aankoopdatum = isoDag(vandaag()); n++;
-    }
-    S.boodschappen = S.boodschappen.filter((b) => !b.af);
-    S.producten.forEach(controleerMinimum);
-    bewaarAlles(); teken(); melding(n ? `${n} product${n > 1 ? 'en' : ''} in voorraad gezet. Vul de houdbaarheid in bij het product.` : 'Van je lijst gehaald');
   }
   else if (t.dataset.sjabloon) openEditor(S.catalogus.find((c) => c.id === t.dataset.sjabloon), false, 'sjabloon');
   else if (t.dataset.sjabloonVoorraad) {
@@ -3393,7 +3380,7 @@ async function meldingZetten(aan) {
 $('#instellingen-knop').addEventListener('click', () => openLaag(instellingenScherm()));
 
 /* ================= opstarten ================= */
-const APP_VERSIE = 125;
+const APP_VERSIE = 126;
 const TABS = ['voorraad', 'boodschappen', 'catalogus', 'recepten', 'planner'];
 function hashVolgen() {
   const h = location.hash.slice(1);
@@ -3433,6 +3420,7 @@ async function opstarten() {
   if (!S.instellingen) S.instellingen = standaardInstellingen();
   klaarVoorBewaren = true;
   S.producten.forEach(onthoudPak);
+  S.boodschappen.filter((b) => b.af).forEach(afvinken); // afgevinkt uit een vorige versie: van de lijst
   S.producten.forEach(controleerMinimum); S.gestart = true; // ook de aantallen op de boodschappenlijst bijwerken
   const samengevoegd = dubbelsSamenvoegen();
   minimumGelijkTrekken();

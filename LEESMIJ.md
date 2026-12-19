@@ -29,7 +29,7 @@ iconen (installeren), `sync-adres.js` (adres van je synchronisatieserver), de ma
   is; voedingswaarden, tags en notities.
 - **Prijzen op de boodschappenlijst**: per boodschap het totaal en de prijs per stuk/kg/l, ook bij zelf getypte
   boodschappen (op naam gezocht in voorraad en catalogus).
-- **Boodschappen** per winkel, afvinken en **in voorraad zetten**. Per boodschap kies je zelf het aantal (− / +), maar nooit
+- **Boodschappen** per winkel, afvinken haalt een boodschap meteen van de lijst (de voorraad verandert niet). Per boodschap kies je zelf het aantal (− / +), maar nooit
   minder dan nodig om terug aan het minimum te komen. Een product onder het minimum komt op de lijst met
   wat ontbreekt tot het minimum. Dat aantal past zich vanzelf aan als de voorraad of het minimum verandert;
   wat je zelf meer of minder koos, blijft behouden. Producten op zicht komen erop in **hele verpakkingen**: zakt een zak uien van

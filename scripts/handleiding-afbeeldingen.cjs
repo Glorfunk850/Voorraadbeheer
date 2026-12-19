@@ -109,9 +109,6 @@ async function main() {
   // ---- boodschappen
   await A.click('[data-tab="boodschappen"]'); await A.waitForTimeout(300);
   await foto(A, 'boodschappen');
-  await A.locator('[data-vink]').first().click(); await A.locator('[data-vink]').nth(1).click(); await A.waitForTimeout(200);
-  await scrollNaar(A, '#invoorraad'); await foto(A, 'boodschappen-afgevinkt');
-  await A.locator('[data-vink].aan').first().click(); await A.locator('[data-vink].aan').first().click();
 
   // ---- catalogus
   await A.click('[data-tab="catalogus"]'); await A.waitForTimeout(300);
