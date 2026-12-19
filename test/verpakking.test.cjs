@@ -44,10 +44,15 @@ const controle = (ok, tekst) => { console.log(ok ? 'OK  ' : 'FOUT', tekst); if (
   await pg.click('[data-plus]'); controle(await lijst('Uien') === '4' && /2 verpakkingen van 2 kg/.test(await pg.textContent('.boodschap')), '+ telt een verpakking bij: 4 kg');
   await pg.evaluate(() => { S.producten.forEach(controleerMinimum); }); controle(await lijst('Uien') === '4', 'je eigen keuze blijft behouden');
 
-  // in voorraad zetten: 2 aparte, volle zakken
-  await pg.click('[data-vink]'); await pg.click('#invoorraad');
-  t = await pg.evaluate(() => JSON.stringify(S.producten.find((x) => x.naam === 'Uien').verpakkingen.map((v) => [v.aantal, v.vol, v.plaats])));
-  controle(/^\[\[2,2,"[^"]+"\],\[2,2,"[^"]+"\]\]$/.test(t) && await lijst('Uien') === '', `in voorraad: 2 zakken van 2 kg (${t})`);
+  // afvinken: van de lijst, de voorraad blijft zoals ze is, en het komt niet vanzelf terug
+  const voor = await pg.evaluate(() => JSON.stringify(S.producten.find((x) => x.naam === 'Uien').verpakkingen));
+  await pg.click('[data-vink]');
+  await pg.evaluate(() => { S.producten.forEach(controleerMinimum); teken(); });
+  t = await pg.evaluate(() => JSON.stringify(S.producten.find((x) => x.naam === 'Uien').verpakkingen));
+  controle(t === voor && await lijst('Uien') === '' && !(await pg.$('#invoorraad')), 'afgevinkt: weg van de lijst, voorraad onveranderd, geen knop meer');
+  // de voorraad verandert, maar blijft onder het minimum: dan komt het terug
+  t = await pg.evaluate(() => { const p = S.producten.find((x) => x.naam === 'Uien'), voor = minimumStand(p); p.verpakkingen.push({ id: id(), plaats: p.verpakkingen[0].plaats, aantal: 0.25, vol: 0.25, datum: '', type: 'THT', geopend: false }); controleerMinimum(p); return [voor, minimumStand(p)].join(' → '); });
+  controle(await lijst('Uien') !== '', `voorraad veranderd (${t} kg) en nog onder het minimum: terug op de lijst`);
 
   // groter tekort, andere verpakking, en tellen blijft zoals het was
   const uit = await pg.evaluate(() => {
@@ -97,8 +102,8 @@ const controle = (ok, tekst) => { console.log(ok ? 'OK  ' : 'FOUT', tekst); if (
   controle(await pg.evaluate(() => S.catalogus.find((c) => c.naam === 'Eieren').perPak) === 10, 'ook in de catalogus');
   await tab('boodschappen'); await foto('4-lijst'); await pg.click('[data-plus]'); controle(await lijst('Eieren') === '20', '+ telt een doos bij');
   await pg.click('[data-min]'); await pg.click('[data-min]'); controle(await lijst('Eieren') === '10', '− niet onder 1 doos');
-  await pg.click('[data-vink]'); await pg.click('#invoorraad');
-  controle(await pg.evaluate(() => voorraad(S.producten.find((x) => x.naam === 'Eieren'))) === 11, 'in voorraad: 1 + 10 = 11 eieren');
+  await pg.click('[data-vink]');
+  controle(await pg.evaluate(() => voorraad(S.producten.find((x) => x.naam === 'Eieren'))) === 1 && await lijst('Eieren') === '', 'afgevinkt: van de lijst, nog altijd 1 ei in voorraad');
   await open('Eieren'); await pg.fill('[data-veld="perPak"]', '12'); await bewaar();
   controle(await pg.evaluate(() => S.catalogus.find((c) => c.naam === 'Eieren').perPak) === 12, 'doos van 12: de catalogus gaat mee');
   await open('Eieren'); await pg.selectOption('[data-kies="eenheid"]', 'blik');
